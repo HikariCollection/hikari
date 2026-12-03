@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.7] - 2026-12-03
+
 ### Added
 
 - `Hidden manga` overflow shortcuts in Sources and Source Browse toolbars, plus a direct `Show hidden` filter chip in Source Browse and Global Search.
