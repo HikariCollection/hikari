@@ -141,13 +141,7 @@ class RestoreRepositoryImpl(
         val (existingChapters, newChapters) = restoredChapters
             .groupBy { it.url }
             .map { (_, copies) ->
-                copies.reduce { kept, other ->
-                    kept.copy(
-                        read = kept.read || other.read,
-                        bookmark = kept.bookmark || other.bookmark,
-                        lastPageRead = max(kept.lastPageRead, other.lastPageRead),
-                    )
-                }
+                copies.reduce(::mergeDuplicateRestoredChapters)
             }
             .mapNotNull {
                 val chapter = it.copy(mangaId = manga.id)
@@ -161,18 +155,7 @@ class RestoreRepositoryImpl(
                     return@mapNotNull null
                 }
 
-                chapter
-                    .copyFrom(dbChapter)
-                    .copy(
-                        id = dbChapter.id,
-                        read = chapter.read || dbChapter.read,
-                        bookmark = chapter.bookmark || dbChapter.bookmark,
-                        lastPageRead = max(chapter.lastPageRead, dbChapter.lastPageRead),
-                        dateFetch = dbChapter.dateFetch,
-                        sourceOrder = dbChapter.sourceOrder,
-                        // Merge both backup and local data with local winning
-                        memo = JsonObject(chapter.memo + dbChapter.memo),
-                    )
+                mergeRestoredChapterWithDb(chapter, dbChapter)
             }
             .partition { it.id > 0 }
 
@@ -287,4 +270,28 @@ class RestoreRepositoryImpl(
     private suspend fun restoreExcludedScanlators(manga: Manga, excludedScanlators: List<String>) {
         excludedScanlators.forEach { database.excluded_scanlatorQueries.insert(manga.id, it) }
     }
+}
+
+internal fun mergeDuplicateRestoredChapters(kept: Chapter, other: Chapter): Chapter {
+    return kept.copy(
+        read = kept.read || other.read,
+        bookmark = kept.bookmark || other.bookmark,
+        lastPageRead = max(kept.lastPageRead, other.lastPageRead),
+        memo = JsonObject(other.memo + kept.memo),
+    )
+}
+
+internal fun mergeRestoredChapterWithDb(chapter: Chapter, dbChapter: Chapter): Chapter {
+    return chapter
+        .copyFrom(dbChapter)
+        .copy(
+            id = dbChapter.id,
+            read = chapter.read || dbChapter.read,
+            bookmark = chapter.bookmark || dbChapter.bookmark,
+            lastPageRead = max(chapter.lastPageRead, dbChapter.lastPageRead),
+            dateFetch = dbChapter.dateFetch,
+            sourceOrder = dbChapter.sourceOrder,
+            // Merge both backup and local data with local winning
+            memo = JsonObject(chapter.memo + dbChapter.memo),
+        )
 }

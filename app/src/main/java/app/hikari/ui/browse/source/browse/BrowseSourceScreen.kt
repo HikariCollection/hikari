@@ -41,6 +41,8 @@ import app.hikari.icons.materialsymbols.MaterialSymbols
 import app.hikari.icons.materialsymbols.rounded.FilterList
 import app.hikari.icons.materialsymbols.rounded.Verified
 import app.hikari.icons.materialsymbols.roundedfilled.Favorite
+import app.hikari.icons.materialsymbols.roundedfilled.Visibility
+import app.hikari.icons.materialsymbols.roundedfilled.VisibilityOff
 import app.hikari.presentation.browse.BrowseSourceContent
 import app.hikari.presentation.browse.MissingSourceScreen
 import app.hikari.presentation.browse.components.BrowseSourceBottomBar
@@ -54,6 +56,7 @@ import app.hikari.presentation.core.i18n.stringResource
 import app.hikari.presentation.core.screens.LoadingScreen
 import app.hikari.presentation.core.util.collectAsLazyPagingItems
 import app.hikari.presentation.manga.DuplicateMangaDialog
+import app.hikari.presentation.more.settings.screen.browse.HiddenMangaScreen
 import app.hikari.presentation.util.AssistContentScreen
 import app.hikari.presentation.util.Screen
 import app.hikari.source.local.LocalSource
@@ -175,6 +178,7 @@ data class BrowseSourceScreen(
                         onWebViewClick = onWebViewClick,
                         onHelpClick = onHelpClick,
                         onSettingsClick = { navigator.push(SourcePreferencesScreen(sourceId)) },
+                        onOpenHiddenMangaClick = { navigator.push(HiddenMangaScreen()) },
                         onSearch = viewModel::search,
                         selectedCount = state.selection.size,
                         onClickUnselectAll = viewModel::clearSelection,
@@ -232,7 +236,7 @@ data class BrowseSourceScreen(
                                 )
                             }
                             FilterChip(
-                                selected = state.listing is Listing.Search || showHiddenItems,
+                                selected = state.listing is Listing.Search,
                                 onClick = viewModel::openFilterSheet,
                                 leadingIcon = {
                                     Icon(
@@ -244,6 +248,25 @@ data class BrowseSourceScreen(
                                 },
                                 label = {
                                     Text(text = stringResource(MR.strings.action_filter))
+                                },
+                            )
+                            FilterChip(
+                                selected = showHiddenItems,
+                                onClick = { viewModel.setShowHiddenItems(!showHiddenItems) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = if (showHiddenItems) {
+                                            MaterialSymbols.RoundedFilled.Visibility
+                                        } else {
+                                            MaterialSymbols.RoundedFilled.VisibilityOff
+                                        },
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .size(FilterChipDefaults.IconSize),
+                                    )
+                                },
+                                label = {
+                                    Text(text = stringResource(MR.strings.action_show_hidden))
                                 },
                             )
                         }

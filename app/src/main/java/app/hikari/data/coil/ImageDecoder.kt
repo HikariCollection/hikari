@@ -28,26 +28,6 @@ import kotlin.math.sqrt
 class ImageDecoder(private val resources: ImageSource, private val options: Options) : Decoder {
 
     /**
-     * Wraps a raw [ImageDecoder.Frame] as a Coil [Image] for callers that want
-     * direct access to the RGBA [java.nio.ByteBuffer] (e.g. the new-decoder path).
-     */
-    class DecodeResultImage(
-        val frame: ImageDecoder.Frame,
-        val isHdr: Boolean,
-        val hdrHeadroom: Float,
-        val gainmap: ImageDecoder.Gainmap?,
-    ) : Image {
-        val image: java.nio.ByteBuffer get() = frame.image
-
-        // Taken now: a caller may close the frame once it has the pixels.
-        override val size: Long = frame.image.capacity().toLong()
-        override val width: Int get() = frame.width
-        override val height: Int get() = frame.height
-        override val shareable: Boolean get() = true
-        override fun draw(canvas: Canvas) {}
-    }
-
-    /**
      * A page cut into immutable strips of about [STRIP_BYTES] each. The renderer uploads an
      * immutable bitmap only when it is drawn, so only the strips on screen reach the GPU instead of
      * the whole page as one texture.
@@ -65,19 +45,6 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
 
         return resources.source().use {
             ImageDecoder.open(it.inputStream()).use { dec ->
-                // Raw frame for custom rendering; sampling is the caller's.
-                if (options.newDecoder) {
-                    return@use DecodeResult(
-                        image = DecodeResultImage(
-                            dec.decodeNext(),
-                            dec.isHdr,
-                            dec.hdrHeadroom,
-                            if (dec.hdrKind == ImageDecoder.HdrKind.GAINMAP) dec.getGainmap() else null,
-                        ),
-                        isSampled = false,
-                    )
-                }
-
                 // Shrunk while decoding. Sizes round up, so may be a pixel over BitmapFactory's.
                 val sampleSize = DecodeUtils.calculateInSampleSize(
                     srcWidth = dec.width,
@@ -161,7 +128,7 @@ class ImageDecoder(private val resources: ImageSource, private val options: Opti
 
     class Factory : Decoder.Factory {
         override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder? {
-            return if (options.newDecoder || options.webtoonStrips || isApplicable(result.source.source())) {
+            return if (options.webtoonStrips || isApplicable(result.source.source())) {
                 ImageDecoder(result.source, options)
             } else {
                 null

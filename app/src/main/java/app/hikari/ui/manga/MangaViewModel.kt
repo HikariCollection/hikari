@@ -12,6 +12,7 @@ import androidx.compose.ui.util.fastFilter
 import androidx.compose.ui.util.fastMap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.hikari.core.common.i18n.pluralStringResource
 import app.hikari.core.common.i18n.stringResource
 import app.hikari.core.common.preference.CheckboxState
 import app.hikari.core.common.preference.TriState
@@ -48,9 +49,12 @@ import app.hikari.domain.chapter.service.missingChaptersCount
 import app.hikari.domain.library.service.LibraryPreferences
 import app.hikari.domain.manga.interactor.GetDuplicateLibraryManga
 import app.hikari.domain.manga.interactor.GetExcludedScanlators
+import app.hikari.domain.manga.interactor.GetHiddenManga
 import app.hikari.domain.manga.interactor.GetMangaWithChapters
+import app.hikari.domain.manga.interactor.HideManga
 import app.hikari.domain.manga.interactor.SetExcludedScanlators
 import app.hikari.domain.manga.interactor.SetMangaChapterFlags
+import app.hikari.domain.manga.interactor.UnhideManga
 import app.hikari.domain.manga.interactor.UpdateManga
 import app.hikari.domain.manga.model.Manga
 import app.hikari.domain.manga.model.MangaWithChapterCount
@@ -125,6 +129,9 @@ class MangaViewModel(
     private val downloadCache: DownloadCache,
     private val getMangaAndChapters: GetMangaWithChapters,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
+    private val getHiddenManga: GetHiddenManga,
+    private val hideManga: HideManga,
+    private val unhideManga: UnhideManga,
     private val getAvailableScanlators: GetAvailableScanlators,
     private val getExcludedScanlators: GetExcludedScanlators,
     private val setExcludedScanlators: SetExcludedScanlators,
@@ -251,19 +258,32 @@ class MangaViewModel(
         .distinctUntilChanged()
         .onStart { emit(0 to false) }
 
+    private val isHidden = flow {
+        val manga = getMangaAndChapters.awaitManga(mangaId)
+        emitAll(getHiddenManga.subscribeIsHidden(manga.source, manga.url))
+    }
+        .distinctUntilChanged()
+        .onStart { emit(false) }
+
     val state: StateFlow<State> = combine(
         mangaAndChapters,
         scanlators,
         trackers,
         combine(selectedChapterIds, queuedDownloadStates.pausedWhileUnsubscribed(), ::Pair),
-        combine(dialog, isRefreshingData, chapterSearchQuery, ::Triple),
+        combine(
+            combine(dialog, isRefreshingData, ::Pair),
+            combine(chapterSearchQuery, isHidden, ::Pair),
+            ::Pair,
+        ),
     ) {
             mangaAndChapters,
             (availableScanlators, excludedScanlators),
             (trackingCount, hasLoggedInTrackers),
             (selectedIds, downloads),
-            (dialog, isRefreshingData, chapterSearchQuery),
+            (dialogState, searchAndHiddenState),
         ->
+        val (dialog, isRefreshingData) = dialogState
+        val (chapterSearchQuery, isHidden) = searchAndHiddenState
         State.Success(
             manga = mangaAndChapters.manga,
             source = mangaAndChapters.source,
@@ -285,6 +305,7 @@ class MangaViewModel(
             dialog = dialog,
             hideMissingChapters = hideMissingChapters,
             chapterSearchQuery = chapterSearchQuery,
+            isHidden = isHidden,
         )
     }
         // Composition would otherwise build these on first read, on the main thread, for every new state
@@ -1061,6 +1082,32 @@ class MangaViewModel(
         chapterSearchQuery.value = query
     }
 
+    fun toggleHidden() {
+        val current = successState ?: return
+        val currentManga = current.manga
+        val currentlyHidden = current.isHidden
+        viewModelScope.launch(Dispatchers.IO) {
+            if (currentlyHidden) {
+                unhideManga.await(currentManga.source, currentManga.url)
+            } else {
+                hideManga.await(currentManga)
+            }
+            val messageRes = if (currentlyHidden) MR.plurals.manga_unhidden else MR.plurals.manga_hidden
+            val result = snackbarHostState.showSnackbar(
+                message = context.pluralStringResource(messageRes, 1, 1),
+                actionLabel = context.stringResource(MR.strings.action_undo),
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                if (currentlyHidden) {
+                    hideManga.await(currentManga)
+                } else {
+                    unhideManga.await(currentManga.source, currentManga.url)
+                }
+            }
+        }
+    }
+
     fun showEditBookmarkNoteDialog(chapter: Chapter) {
         dialog.value = Dialog.EditBookmarkNote(chapter)
     }
@@ -1150,6 +1197,7 @@ class MangaViewModel(
             val dialog: Dialog? = null,
             val hideMissingChapters: Boolean = false,
             val chapterSearchQuery: String? = null,
+            val isHidden: Boolean = false,
         ) : State {
             val processedChapters by lazy {
                 chapters.applyFilters(manga).toList()

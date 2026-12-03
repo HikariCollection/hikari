@@ -37,6 +37,7 @@ fun BrowseSourceToolbar(
     onWebViewClick: () -> Unit,
     onHelpClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onOpenHiddenMangaClick: () -> Unit,
     onSearch: (String) -> Unit,
     selectedCount: Int = 0,
     onClickUnselectAll: () -> Unit = {},
@@ -107,6 +108,12 @@ fun BrowseSourceToolbar(
                             ),
                         )
                     }
+                    add(
+                        AppBar.OverflowAction(
+                            title = stringResource(MR.strings.pref_hidden_manga),
+                            onClick = onOpenHiddenMangaClick,
+                        ),
+                    )
                 },
             )
 

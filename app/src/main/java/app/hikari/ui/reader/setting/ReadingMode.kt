@@ -1,7 +1,6 @@
 package app.hikari.ui.reader.setting
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import app.hikari.app.di.appGraph
 import app.hikari.i18n.MR
 import app.hikari.i18n.StringResource
 import app.hikari.icons.custommaterialsymbols.CustomMaterialSymbols
@@ -17,8 +16,6 @@ import app.hikari.ui.reader.viewer.Viewer
 import app.hikari.ui.reader.viewer.pager.L2RPagerViewer
 import app.hikari.ui.reader.viewer.pager.R2LPagerViewer
 import app.hikari.ui.reader.viewer.pager.VerticalPagerViewer
-import app.hikari.ui.reader.viewer.webgpu.WebGpuViewer
-import app.hikari.ui.reader.viewer.webgpu.WebGpuViewerContinuous
 import app.hikari.ui.reader.viewer.webtoon.WebtoonViewer
 
 enum class ReadingMode(
@@ -77,16 +74,6 @@ enum class ReadingMode(
         }
 
         fun toViewer(preference: Int?, activity: ReaderActivity): Viewer {
-            if (activity.appGraph.basePreferences.highQualityRenderer.get()) {
-                return when (fromPreference(preference)) {
-                    LEFT_TO_RIGHT -> WebGpuViewer(activity, isReversed = false, isVertical = false)
-                    RIGHT_TO_LEFT -> WebGpuViewer(activity, isReversed = true, isVertical = false)
-                    VERTICAL -> WebGpuViewer(activity, isReversed = false, isVertical = true)
-                    WEBTOON -> WebGpuViewerContinuous(activity, useGap = false)
-                    CONTINUOUS_VERTICAL -> WebGpuViewerContinuous(activity, useGap = true)
-                    DEFAULT -> throw IllegalStateException("Preference value must be resolved: $preference")
-                }
-            }
             return when (fromPreference(preference)) {
                 LEFT_TO_RIGHT -> L2RPagerViewer(activity)
                 RIGHT_TO_LEFT -> R2LPagerViewer(activity)

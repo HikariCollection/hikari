@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Hidden manga` overflow shortcuts in Sources and Source Browse toolbars, plus a direct `Show hidden` filter chip in Source Browse and Global Search.
+- `Hide` / `Unhide` overflow action with `Undo` snackbar on the Manga detail screen.
+- Long-press Hide/Unhide toggle with haptic feedback and `Undo` snackbar in Global Search.
+- Tap-to-open Manga detail, `Undo` snackbar on unhide, source filter chips, and sort menu (`Newest first`, `Oldest first`, `Title (A-Z)`) in the Hidden manga screen.
+
+### Changed
+
+- Replaced the bottom-expanding chapter search field in the Manga detail chapter header with an inline left-aligned search input matching the Library search bar.
+
+### Fixed
+
+- Preserved bookmark notes on duplicate chapter entries during backup restore.
+
+### Removed
+
+- WebGPU reader viewer (`webgpuviewer` dependency, `Use high quality renderer` toggle, WGSL filter/sampler shader settings, `DownloadStream` progressive streaming, and WebGPU cover viewer), returning exclusively to the standard `PagerViewer` and `WebtoonViewer` while retaining `imagedecoder` for AVIF/JXL/HEIF image decoding.
+
+## [0.0.6] - 2026-11-25
+
+### Added
+
 - Chapter bookmark notes (memos) allowing users to attach custom text notes to bookmarked chapters, previewed directly on the chapter item badge, editable from the chapter selection bottom bar, note badge tap, or Reader top bar, and preserved across source syncs and chapter re-uploads.
 - Inline expandable chapter search in the Manga detail chapter header matching chapter titles, numbers, scanlators, and bookmark notes.
 - Interactive Random Manga Picker dialog in the Library overflow menu with cover preview, non-repeating re-roll, quick filter chips (`Unread`, `Started`, `All categories`), and direct Resume/Start reading launch.

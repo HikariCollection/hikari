@@ -159,6 +159,7 @@ class MangaScreen(
             }.takeIf { successState.manga.favorite },
             onEditNotesClicked = { navigator.push(MangaNotesScreen(manga = successState.manga)) },
             onEditInfoClicked = viewModel::showEditInfoDialog.takeIf { successState.manga.favorite },
+            onToggleHiddenClicked = viewModel::toggleHidden,
             onMultiBookmarkClicked = viewModel::bookmarkChapters,
             onEditBookmarkNote = viewModel::showEditBookmarkNoteDialog,
             onMultiMarkAsReadClicked = viewModel::markChaptersRead,

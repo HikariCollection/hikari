@@ -93,6 +93,9 @@ class SearchViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val showHiddenItemsPreference = app.hikari.core.common.preference.InMemoryPreferenceStore()
+        .getBoolean("browse_show_hidden_items", false)
+
     private fun createViewModel(
         initialQuery: String = "",
         initialExtensionFilter: String? = null,
@@ -108,10 +111,10 @@ class SearchViewModelTest {
             getHiddenManga = mockk(relaxed = true) {
                 every { subscribeAllKeys() } returns flowOf(emptySet())
             },
+            hideManga = mockk(relaxed = true),
+            unhideManga = mockk(relaxed = true),
             preferences = sourcePreferences.also {
-                every { it.showHiddenItems } returns mockk {
-                    every { changes() } returns flowOf(false)
-                }
+                every { it.showHiddenItems } returns showHiddenItemsPreference
             },
         )
     }
@@ -233,5 +236,14 @@ class SearchViewModelTest {
         val unpinnedBleachResult = viewModel.state.value.items[unpinnedSource] as SearchItemResult.Success
         assertEquals("Bleach Unpinned", unpinnedBleachResult.result.single().title)
         coVerify(exactly = 1) { unpinnedSource.getSearchManga(1, "bleach", any()) }
+    }
+
+    @Test
+    fun `toggleShowHiddenItems flips showHiddenItems preference`() = runBlocking {
+        val viewModel = createViewModel()
+        assertEquals(false, showHiddenItemsPreference.get())
+
+        viewModel.toggleShowHiddenItems()
+        assertEquals(true, showHiddenItemsPreference.get())
     }
 }

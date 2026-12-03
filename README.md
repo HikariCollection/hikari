@@ -29,7 +29,7 @@ Focused on native Material 3 design, zero telemetry, and extensive reader custom
 ### Prerequisites
 
 - Android SDK with API 36 (`compileSdk = 36`, `targetSdk = 36`)
-- Java Development Kit (JDK) 17 or higher
+- Java Development Kit (JDK) 21 or higher
 - Android device or emulator running Android 8.0 (API 26) or higher
 
 ### Building from Source
@@ -88,12 +88,17 @@ flowchart TD
     App --> PresCore
     App --> PresWidget
     App --> Domain
+    App --> Data
+    App --> SourceLocal
     App --> Core
-    Domain --> Data
-    Domain --> Core
+    Data --> Domain
     Data --> SourceApi
-    Data --> SourceLocal
     Data --> Core
+    Domain --> SourceApi
+    Domain --> Core
+    SourceLocal --> Domain
+    SourceLocal --> SourceApi
+    SourceLocal --> Core
 ```
 
 ### Repository Layout
@@ -101,11 +106,13 @@ flowchart TD
 ```text
 hikari/
 ├── app/                  # Main Android application and Compose screens
+├── baseline-profile/     # ART baseline and startup profiles
 ├── core/                 # Shared low-level utilities (archive, metro, common)
 ├── core-metadata/        # ComicInfo and metadata schema parsers
-├── data/                 # Room/SQLDelight database, preferences, and backups
+├── data/                 # SQLDelight database, repositories, and backup restore
 ├── domain/               # Reactive use cases and domain models
-├── i18n/                 # Multiplatform localization resources
+├── i18n/                 # Shared Android string and plural resources
+├── icons/                # Material Symbols and custom icon resources
 ├── presentation-core/    # Shared Compose components and color tokens
 ├── presentation-widget/  # Glance home-screen widget implementations
 ├── source-api/           # Contracts and interfaces for manga sources

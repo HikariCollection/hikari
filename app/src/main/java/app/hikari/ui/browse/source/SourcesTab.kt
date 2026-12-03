@@ -13,6 +13,7 @@ import app.hikari.presentation.browse.SourcesScreen
 import app.hikari.presentation.components.AppBar
 import app.hikari.presentation.components.TabContent
 import app.hikari.presentation.core.i18n.stringResource
+import app.hikari.presentation.more.settings.screen.browse.HiddenMangaScreen
 import app.hikari.ui.browse.BrowseTab
 import app.hikari.ui.browse.source.browse.BrowseSourceScreen
 import app.hikari.ui.browse.source.globalsearch.GlobalSearchScreen
@@ -41,6 +42,10 @@ fun Screen.sourcesTab(): TabContent {
                 title = stringResource(MR.strings.action_filter),
                 icon = MaterialSymbols.Rounded.FilterList,
                 onClick = { navigator.push(SourcesFilterScreen()) },
+            ),
+            AppBar.OverflowAction(
+                title = stringResource(MR.strings.pref_hidden_manga),
+                onClick = { navigator.push(HiddenMangaScreen()) },
             ),
         ),
         content = { contentPadding, snackbarHostState ->

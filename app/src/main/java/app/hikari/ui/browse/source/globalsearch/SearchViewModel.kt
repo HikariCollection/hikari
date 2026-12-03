@@ -247,6 +247,10 @@ abstract class SearchViewModel(
         state.update { it.copy(dialog = null) }
     }
 
+    fun toggleShowHiddenItems() {
+        preferences.showHiddenItems.toggle()
+    }
+
     @Immutable
     data class State(
         val from: Manga? = null,

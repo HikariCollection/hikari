@@ -28,6 +28,8 @@ import app.hikari.icons.materialsymbols.MaterialSymbols
 import app.hikari.icons.materialsymbols.rounded.DoneAll
 import app.hikari.icons.materialsymbols.rounded.FilterList
 import app.hikari.icons.materialsymbols.rounded.Keep
+import app.hikari.icons.materialsymbols.roundedfilled.Visibility
+import app.hikari.icons.materialsymbols.roundedfilled.VisibilityOff
 import app.hikari.presentation.components.SearchToolbar
 import app.hikari.presentation.core.components.material.padding
 import app.hikari.presentation.core.i18n.stringResource
@@ -47,6 +49,8 @@ fun GlobalSearchToolbar(
     onlyShowHasResults: Boolean,
     onToggleResults: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
+    showHiddenItems: Boolean? = null,
+    onToggleShowHidden: (() -> Unit)? = null,
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
         Box {
@@ -125,6 +129,28 @@ fun GlobalSearchToolbar(
                     Text(text = stringResource(MR.strings.has_results))
                 },
             )
+
+            if (showHiddenItems != null && onToggleShowHidden != null) {
+                FilterChip(
+                    selected = showHiddenItems,
+                    onClick = onToggleShowHidden,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (showHiddenItems) {
+                                MaterialSymbols.RoundedFilled.Visibility
+                            } else {
+                                MaterialSymbols.RoundedFilled.VisibilityOff
+                            },
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(FilterChipDefaults.IconSize),
+                        )
+                    },
+                    label = {
+                        Text(text = stringResource(MR.strings.action_show_hidden))
+                    },
+                )
+            }
         }
 
         HorizontalDivider()

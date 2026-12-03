@@ -226,18 +226,10 @@ internal class HttpPageLoader(
             val imageUrl = page.imageUrl!!
 
             val file = chapterCache.getImageFile(imageUrl).takeUnless { force } ?: run {
-                val live = page.downloadStream
                 page.status = Page.State.DownloadImage
-                try {
-                    chapterCache.putImage(imageUrl, source.getImage(page), live)
-                        .also { live?.finish() }
-                } catch (e: Throwable) {
-                    live?.finish(e)
-                    throw e
-                }
+                chapterCache.putImage(imageUrl, source.getImage(page))
             }
 
-            page.downloadStream = null
             page.stream = {
                 try {
                     file.inputStream()
@@ -250,7 +242,6 @@ internal class HttpPageLoader(
             }
             page.status = Page.State.Ready
         } catch (e: Throwable) {
-            page.downloadStream = null
             if (e is CancellationException) {
                 // Chunk chains get cancelled on every page turn, so a cancelled page isn't an error. Put it back in
                 // the queue, otherwise it's stuck in a state no later pass will pick up.

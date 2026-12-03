@@ -111,6 +111,7 @@ fun MangaScreen(
     onMigrateClicked: (() -> Unit)?,
     onEditNotesClicked: () -> Unit,
     onEditInfoClicked: (() -> Unit)? = null,
+    onToggleHiddenClicked: (() -> Unit)? = null,
 
     // For bottom action menu
     onMultiBookmarkClicked: (List<Chapter>, bookmarked: Boolean) -> Unit,
@@ -162,6 +163,7 @@ fun MangaScreen(
             onMigrateClicked = onMigrateClicked,
             onEditNotesClicked = onEditNotesClicked,
             onEditInfoClicked = onEditInfoClicked,
+            onToggleHiddenClicked = onToggleHiddenClicked,
             onMultiBookmarkClicked = onMultiBookmarkClicked,
             onEditBookmarkNote = onEditBookmarkNote,
             onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
@@ -200,6 +202,7 @@ fun MangaScreen(
             onMigrateClicked = onMigrateClicked,
             onEditNotesClicked = onEditNotesClicked,
             onEditInfoClicked = onEditInfoClicked,
+            onToggleHiddenClicked = onToggleHiddenClicked,
             onMultiBookmarkClicked = onMultiBookmarkClicked,
             onEditBookmarkNote = onEditBookmarkNote,
             onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
@@ -248,6 +251,7 @@ private fun MangaScreenSmallImpl(
     onMigrateClicked: (() -> Unit)?,
     onEditNotesClicked: () -> Unit,
     onEditInfoClicked: (() -> Unit)? = null,
+    onToggleHiddenClicked: (() -> Unit)? = null,
 
     // For bottom action menu
     onMultiBookmarkClicked: (List<Chapter>, bookmarked: Boolean) -> Unit,
@@ -311,6 +315,8 @@ private fun MangaScreenSmallImpl(
                 onClickMigrate = onMigrateClicked,
                 onClickEditNotes = onEditNotesClicked,
                 onClickEditInfo = onEditInfoClicked,
+                isHidden = state.isHidden,
+                onClickToggleHidden = onToggleHiddenClicked,
                 actionModeCounter = state.selectedChapters.size,
                 onCancelActionMode = { onAllChapterSelected(false) },
                 onSelectAll = { onAllChapterSelected(true) },
@@ -487,6 +493,7 @@ fun MangaScreenLargeImpl(
     onMigrateClicked: (() -> Unit)?,
     onEditNotesClicked: () -> Unit,
     onEditInfoClicked: (() -> Unit)? = null,
+    onToggleHiddenClicked: (() -> Unit)? = null,
 
     // For bottom action menu
     onMultiBookmarkClicked: (List<Chapter>, bookmarked: Boolean) -> Unit,
@@ -543,6 +550,8 @@ fun MangaScreenLargeImpl(
                 onClickMigrate = onMigrateClicked,
                 onClickEditNotes = onEditNotesClicked,
                 onClickEditInfo = onEditInfoClicked,
+                isHidden = state.isHidden,
+                onClickToggleHidden = onToggleHiddenClicked,
                 onCancelActionMode = { onAllChapterSelected(false) },
                 actionModeCounter = state.selectedChapters.size,
                 onSelectAll = { onAllChapterSelected(true) },

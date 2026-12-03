@@ -7,7 +7,6 @@ import app.hikari.core.common.util.system.logcat
 import app.hikari.core.metro.AppCoroutineScope
 import app.hikari.domain.chapter.model.Chapter
 import app.hikari.source.model.Page
-import app.hikari.ui.reader.model.DownloadStream
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -96,13 +95,10 @@ class ChapterCache(
 
     /**
      * Stores the image [response] holds, and closes it.
-     *
-     * @param live also receives the bytes as they arrive.
      */
     @Throws(IOException::class)
-    suspend fun putImage(imageUrl: String, response: Response, live: DownloadStream? = null): File {
+    suspend fun putImage(imageUrl: String, response: Response): File {
         response.body.use { body ->
-            live?.reserve(body.contentLength())
             return images.put(imageUrl) { out ->
                 body.source().use { source ->
                     val buffer = ByteArray(1 shl 16)
@@ -110,7 +106,6 @@ class ChapterCache(
                         val n = source.read(buffer)
                         if (n < 0) break
                         out.write(buffer, 0, n)
-                        live?.append(buffer, 0, n)
                     }
                 }
             }

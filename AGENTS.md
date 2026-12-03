@@ -12,8 +12,9 @@ Use `./gradlew` on POSIX/CI or `.\gradlew.bat` on Windows. Keep Gradle's Isolate
 - **Build debug APK**: `./gradlew assembleDebug`
 - **Lint**: `./gradlew lintDebug` (or module-scoped, e.g., `./gradlew :app:lintDebug :i18n:lintDebug`)
 
-Standard pre-completion verification matching CI (`.github/workflows/ci.yml`):
-`spotlessCheck` -> `testDebugUnitTest` -> `assembleDebug`, plus `lintDebug` on modified modules (or root).
+Standard pre-completion verification:
+- `spotlessCheck` -> `assembleDebug`, plus `lintDebug` on modified modules (or root).
+- **Do not run Gradle unit tests (`testDebugUnitTest`) unless you added new tests** (or modified existing tests). Only run `testDebugUnitTest` (or a targeted `--tests` run) to verify when new tests are added.
 
 ## Module Architecture
 
