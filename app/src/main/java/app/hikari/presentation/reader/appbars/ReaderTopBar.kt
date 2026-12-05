@@ -24,6 +24,7 @@ fun ReaderTopBar(
     hasBookmarkNote: Boolean,
     onToggleBookmarked: () -> Unit,
     onEditBookmarkNote: () -> Unit,
+    onEditSeriesNotes: (() -> Unit)?,
     onOpenInWebView: (() -> Unit)?,
     onOpenInBrowser: (() -> Unit)?,
     onShare: (() -> Unit)?,
@@ -87,6 +88,14 @@ fun ReaderTopBar(
                         add(
                             AppBar.OverflowAction(
                                 title = stringResource(MR.strings.action_share),
+                                onClick = it,
+                            ),
+                        )
+                    }
+                    onEditSeriesNotes?.let {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(MR.strings.action_notes),
                                 onClick = it,
                             ),
                         )

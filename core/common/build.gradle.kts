@@ -8,6 +8,11 @@ plugins {
 
 android {
     namespace = "app.hikari.core.common"
+
+    lint {
+        abortOnError = true
+        error += setOf("RequiresFeature")
+    }
 }
 
 kotlin {

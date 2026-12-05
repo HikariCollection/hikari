@@ -159,8 +159,13 @@ android {
     }
 
     lint {
-        abortOnError = false
+        abortOnError = true
         checkReleaseBuilds = false
+        error += setOf(
+            "UnsafeIntentLaunch",
+            "RequiresFeature",
+            "StaticFieldLeak",
+        )
     }
 }
 

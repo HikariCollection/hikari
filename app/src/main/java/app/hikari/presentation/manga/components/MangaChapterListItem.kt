@@ -94,112 +94,19 @@ fun MangaChapterListItem(
         swipeThreshold = swipeActionThreshold,
         backgroundUntilSwipeThreshold = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
-        Row(
+        ChapterListRow(
+            title = title,
+            date = date,
+            readProgress = readProgress,
+            scanlator = scanlator,
+            read = read,
+            bookmark = bookmark,
+            bookmarkNote = bookmarkNote,
+            onNoteClick = onNoteClick,
             modifier = modifier
                 .selectedBackground(selected)
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                )
-                .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    var textHeight by remember { mutableIntStateOf(0) }
-                    if (!read) {
-                        Icon(
-                            imageVector = MaterialSymbols.RoundedFilled.Circle,
-                            contentDescription = stringResource(MR.strings.unread),
-                            modifier = Modifier
-                                .height(8.dp)
-                                .padding(end = 4.dp),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    if (bookmark) {
-                        Icon(
-                            imageVector = MaterialSymbols.RoundedFilled.Bookmark,
-                            contentDescription = stringResource(MR.strings.action_filter_bookmarked),
-                            modifier = Modifier
-                                .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp }),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        onTextLayout = { textHeight = it.size.height },
-                        color = LocalContentColor.current.copy(alpha = if (read) DISABLED_ALPHA else 1f),
-                    )
-                }
-
-                Row {
-                    val subtitleStyle = MaterialTheme.typography.bodySmall
-                        .merge(
-                            color = LocalContentColor.current
-                                .copy(alpha = if (read) DISABLED_ALPHA else SECONDARY_ALPHA),
-                        )
-                    ProvideTextStyle(value = subtitleStyle) {
-                        if (date != null) {
-                            Text(
-                                text = date,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (readProgress != null || scanlator != null) DotSeparatorText()
-                        }
-                        if (readProgress != null) {
-                            Text(
-                                text = readProgress,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = LocalContentColor.current.copy(alpha = DISABLED_ALPHA),
-                            )
-                            if (scanlator != null) DotSeparatorText()
-                        }
-                        if (scanlator != null) {
-                            Text(
-                                text = scanlator,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-
-                if (!bookmarkNote.isNullOrBlank()) {
-                    Row(
-                        modifier = Modifier
-                            .clickable(enabled = onNoteClick != null) { onNoteClick?.invoke() }
-                            .padding(top = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.EditNote,
-                            contentDescription = stringResource(MR.strings.action_edit_bookmark_note),
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = bookmarkNote,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-
             ChapterDownloadIndicator(
                 enabled = downloadIndicatorEnabled,
                 modifier = Modifier.padding(start = 4.dp),
@@ -208,6 +115,123 @@ fun MangaChapterListItem(
                 onClick = { onDownloadClick?.invoke(it) },
             )
         }
+    }
+}
+
+@Composable
+internal fun ChapterListRow(
+    title: String,
+    date: String?,
+    readProgress: String?,
+    scanlator: String?,
+    read: Boolean,
+    bookmark: Boolean,
+    modifier: Modifier = Modifier,
+    bookmarkNote: String? = null,
+    onNoteClick: (() -> Unit)? = null,
+    current: Boolean = false,
+    trailingContent: @Composable () -> Unit,
+) {
+    Row(modifier = modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (current) {
+                Text(
+                    text = stringResource(MR.strings.reader_chapter_list_current),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                var textHeight by remember { mutableIntStateOf(0) }
+                if (!read) {
+                    Icon(
+                        imageVector = MaterialSymbols.RoundedFilled.Circle,
+                        contentDescription = stringResource(MR.strings.unread),
+                        modifier = Modifier
+                            .height(8.dp)
+                            .padding(end = 4.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (bookmark) {
+                    Icon(
+                        imageVector = MaterialSymbols.RoundedFilled.Bookmark,
+                        contentDescription = stringResource(MR.strings.action_filter_bookmarked),
+                        modifier = Modifier
+                            .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp }),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { textHeight = it.size.height },
+                    color = LocalContentColor.current.copy(alpha = if (read) DISABLED_ALPHA else 1f),
+                )
+            }
+
+            Row {
+                val subtitleStyle = MaterialTheme.typography.bodySmall
+                    .merge(
+                        color = LocalContentColor.current.copy(alpha = if (read) DISABLED_ALPHA else SECONDARY_ALPHA),
+                    )
+                ProvideTextStyle(value = subtitleStyle) {
+                    if (date != null) {
+                        Text(text = date, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (readProgress != null || scanlator != null) DotSeparatorText()
+                    }
+                    if (readProgress != null) {
+                        Text(
+                            text = readProgress,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = LocalContentColor.current.copy(alpha = DISABLED_ALPHA),
+                        )
+                        if (scanlator != null) DotSeparatorText()
+                    }
+                    if (scanlator != null) {
+                        Text(text = scanlator, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+
+            if (!bookmarkNote.isNullOrBlank()) {
+                Row(
+                    modifier = Modifier
+                        .clickable(enabled = onNoteClick != null) { onNoteClick?.invoke() }
+                        .padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.EditNote,
+                        contentDescription = if (onNoteClick != null) {
+                            stringResource(MR.strings.action_edit_bookmark_note)
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = bookmarkNote,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        trailingContent()
     }
 }
 

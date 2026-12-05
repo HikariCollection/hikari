@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
@@ -21,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -46,6 +45,7 @@ import app.hikari.core.common.i18n.stringResource
 import app.hikari.domain.manga.model.HiddenManga
 import app.hikari.i18n.MR
 import app.hikari.icons.materialsymbols.MaterialSymbols
+import app.hikari.icons.materialsymbols.rounded.FlipToBack
 import app.hikari.icons.materialsymbols.rounded.SelectAll
 import app.hikari.icons.materialsymbols.rounded.SortByAlpha
 import app.hikari.icons.materialsymbols.roundedfilled.Visibility
@@ -55,6 +55,7 @@ import app.hikari.presentation.components.AppBarTitle
 import app.hikari.presentation.components.DropdownMenu
 import app.hikari.presentation.components.RadioMenuItem
 import app.hikari.presentation.components.SearchToolbar
+import app.hikari.presentation.core.components.FastScrollLazyColumn
 import app.hikari.presentation.core.components.material.Scaffold
 import app.hikari.presentation.core.components.material.padding
 import app.hikari.presentation.core.i18n.stringResource
@@ -62,6 +63,7 @@ import app.hikari.presentation.core.screens.EmptyScreen
 import app.hikari.presentation.core.screens.LoadingScreen
 import app.hikari.presentation.core.util.plus
 import app.hikari.presentation.core.util.selectedBackground
+import app.hikari.presentation.manga.components.DotSeparatorText
 import app.hikari.presentation.manga.components.MangaCover
 import app.hikari.presentation.util.Screen
 import app.hikari.presentation.util.relativeTimeSpanString
@@ -117,6 +119,7 @@ class HiddenMangaScreen : Screen() {
                     onToggleSelection = viewModel::toggleSelection,
                     onClearSelection = viewModel::clearSelection,
                     onSelectAll = viewModel::selectAll,
+                    onInvertSelection = viewModel::invertSelection,
                     onUnhideSelected = viewModel::unhideSelected,
                     onSelectSource = viewModel::selectSource,
                     onSelectSort = viewModel::setSort,
@@ -140,6 +143,7 @@ private fun HiddenMangaContentScreen(
     onToggleSelection: (Long) -> Unit,
     onClearSelection: () -> Unit,
     onSelectAll: () -> Unit,
+    onInvertSelection: () -> Unit,
     onUnhideSelected: () -> Unit,
     onSelectSource: (Long?) -> Unit,
     onSelectSort: (HiddenMangaSort) -> Unit,
@@ -169,6 +173,11 @@ private fun HiddenMangaContentScreen(
                                         title = stringResource(MR.strings.action_select_all),
                                         icon = MaterialSymbols.Rounded.SelectAll,
                                         onClick = onSelectAll,
+                                    ),
+                                    AppBar.Action(
+                                        title = stringResource(MR.strings.action_select_inverse),
+                                        icon = MaterialSymbols.Rounded.FlipToBack,
+                                        onClick = onInvertSelection,
                                     ),
                                     AppBar.Action(
                                         title = stringResource(MR.strings.action_unhide),
@@ -285,8 +294,7 @@ private fun HiddenMangaContentScreen(
             return@Scaffold
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+        FastScrollLazyColumn(
             contentPadding = paddingValues + PaddingValues(vertical = 8.dp),
         ) {
             items(
@@ -378,13 +386,26 @@ private fun HiddenMangaRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = "${item.sourceName} • ${relativeTimeSpanString(hidden.createdAt.toEpochMilliseconds())}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            ProvideTextStyle(
+                value = MaterialTheme.typography.labelMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = item.sourceName,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    DotSeparatorText()
+                    Text(
+                        text = relativeTimeSpanString(hidden.createdAt.toEpochMilliseconds()),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
         IconButton(onClick = onClickUnhide) {
             Icon(

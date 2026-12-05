@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.net.toUri
 import app.hikari.app.di.appGraph
+import app.hikari.core.common.i18n.pluralStringResource
 import app.hikari.core.common.i18n.stringResource
 import app.hikari.core.common.storage.displayablePath
 import app.hikari.core.common.util.system.logcat
@@ -311,7 +312,9 @@ object SettingsDataScreen : SearchableSettings {
                         scope.launch {
                             try {
                                 val deletedFiles = chapterCache.clear()
-                                context.toast(context.stringResource(MR.strings.cache_deleted, deletedFiles))
+                                context.toast(
+                                    context.pluralStringResource(MR.plurals.cache_deleted, deletedFiles, deletedFiles),
+                                )
                                 cacheReadableSizeSema++
                             } catch (e: Exception) {
                                 if (e is CancellationException) throw e

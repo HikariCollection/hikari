@@ -37,9 +37,6 @@ fun MangaToolbar(
     onClickRefresh: () -> Unit,
     onClickMigrate: (() -> Unit)?,
     onClickEditNotes: () -> Unit,
-    onClickEditInfo: (() -> Unit)? = null,
-    isHidden: Boolean = false,
-    onClickToggleHidden: (() -> Unit)? = null,
 
     // For action mode
     actionModeCounter: Int,
@@ -50,6 +47,9 @@ fun MangaToolbar(
     titleAlphaProvider: () -> Float,
     backgroundAlphaProvider: () -> Float,
     modifier: Modifier = Modifier,
+    onClickEditInfo: (() -> Unit)? = null,
+    isHidden: Boolean = false,
+    onClickToggleHidden: (() -> Unit)? = null,
 ) {
     val isActionMode = actionModeCounter > 0
     AppBar(

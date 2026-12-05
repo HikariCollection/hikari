@@ -111,6 +111,11 @@ class HiddenMangaViewModel(
         selectedIds.value = currentState.items.mapTo(mutableSetOf()) { it.hiddenManga.id }
     }
 
+    fun invertSelection() {
+        val currentState = state.value as? HiddenMangaScreenState.Success ?: return
+        selectedIds.update { invertHiddenMangaSelection(currentState.items, it) }
+    }
+
     fun openManga(hidden: HiddenManga) {
         viewModelScope.launch(Dispatchers.IO) {
             val local = networkToLocalManga(
@@ -236,6 +241,9 @@ internal fun buildHiddenMangaSourceFilters(items: List<HiddenMangaItem>): List<H
         }
         .sortedBy { it.sourceName.lowercase() }
 }
+
+internal fun invertHiddenMangaSelection(items: List<HiddenMangaItem>, selectedIds: Set<Long>): Set<Long> =
+    items.mapTo(mutableSetOf()) { it.hiddenManga.id } - selectedIds
 
 internal fun filterAndSortHiddenManga(
     items: List<HiddenMangaItem>,

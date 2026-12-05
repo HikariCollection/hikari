@@ -86,6 +86,7 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         get() = settingsViewModel.general.value
 
     private val webtoonItems = WebtoonItems()
+    private var positionedChapters: ViewerChapters? = null
 
     /**
      * Adapter of the recycler view.
@@ -210,12 +211,15 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         val forceTransition = general.alwaysShowChapterTransition || tracker.currentPage is ChapterTransition
         adapter.setChapters(chapters, forceTransition)
 
-        if (recycler.isGone) {
-            logcat { "Recycler first layout" }
+        val startPage = chapters.startPage.takeIf { positionedChapters !== chapters }
+        if (recycler.isGone || startPage != null) {
             val pages = chapters.currChapter.pages ?: return
-            moveToPage(pages[min(chapters.currChapter.requestedPage, pages.lastIndex)])
+            val requestedPage = if (recycler.isGone) chapters.currChapter.requestedPage else startPage ?: 0
+            val page = pages[requestedPage.coerceIn(0, pages.lastIndex)]
+            moveToPage(page)
             recycler.isVisible = true
         }
+        positionedChapters = chapters
     }
 
     /**

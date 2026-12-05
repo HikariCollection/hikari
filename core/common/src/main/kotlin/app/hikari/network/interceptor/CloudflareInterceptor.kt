@@ -156,7 +156,7 @@ class CloudflareInterceptor(
                 }
             }
 
-            if (useIsolatedWorld) {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD)) {
                 // An isolated world keeps the bridge out of the page's reach
                 val world = WebViewCompat.getExecutionWorld(webview, "app.hikari")
                 val origins = setOf(originalRequest.url.origin())
@@ -245,7 +245,7 @@ class CloudflareInterceptor(
 
             webview?.run {
                 if (!isRenderProcessGone) {
-                    if (useIsolatedWorld) {
+                    if (WebViewFeature.isFeatureSupported(WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD)) {
                         WebViewCompat.removeWebMessageListener(
                             this,
                             WebViewCompat.getExecutionWorld(this, "app.hikari"),

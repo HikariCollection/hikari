@@ -1,8 +1,10 @@
 package app.hikari.ui.stats
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import app.hikari.i18n.MR
 import app.hikari.presentation.components.AppBar
 import app.hikari.presentation.core.components.material.Scaffold
@@ -34,7 +36,7 @@ class StatsScreen : Screen() {
             },
         ) { paddingValues ->
             if (state is StatsScreenState.Loading) {
-                LoadingScreen()
+                LoadingScreen(Modifier.padding(paddingValues))
                 return@Scaffold
             }
 

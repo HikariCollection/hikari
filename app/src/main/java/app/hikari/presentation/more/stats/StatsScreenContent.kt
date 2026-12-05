@@ -54,17 +54,21 @@ fun StatsScreenContent(
         item {
             ActivityStatsSection(state.activity)
         }
-        item {
-            BreakdownStatsSection(
-                titleRes = MR.strings.label_top_sources_section,
-                items = state.breakdown.topSources,
-            )
+        if (state.breakdown.topSources.isNotEmpty()) {
+            item {
+                BreakdownStatsSection(
+                    titleRes = MR.strings.label_top_sources_section,
+                    items = state.breakdown.topSources,
+                )
+            }
         }
-        item {
-            BreakdownStatsSection(
-                titleRes = MR.strings.label_top_genres_section,
-                items = state.breakdown.topGenres,
-            )
+        if (state.breakdown.topGenres.isNotEmpty()) {
+            item {
+                BreakdownStatsSection(
+                    titleRes = MR.strings.label_top_genres_section,
+                    items = state.breakdown.topGenres,
+                )
+            }
         }
     }
 }

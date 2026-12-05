@@ -107,6 +107,8 @@ class WebtoonStripImageView(context: Context) : View(context) {
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean = false
+
+    override fun performClick(): Boolean = super.performClick()
 }
 
 private const val LARGE_PAGE_BYTES = 64L * 1024 * 1024

@@ -58,10 +58,11 @@ fun ChapterHeader(
     enabled: Boolean,
     chapterCount: Int?,
     missingChapterCount: Int,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     searchQuery: String? = null,
     onSearchQueryChange: (String?) -> Unit = {},
+    actions: @Composable () -> Unit = {},
 ) {
     val isSearchActive = searchQuery != null
     val focusRequester = remember { FocusRequester() }
@@ -87,9 +88,12 @@ fun ChapterHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(
-                enabled = enabled && !isSearchActive,
-                onClick = onClick,
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(enabled = enabled && !isSearchActive, onClick = onClick)
+                } else {
+                    Modifier
+                },
             )
             .padding(
                 start = if (isSearchActive) 4.dp else 16.dp,
@@ -149,6 +153,7 @@ fun ChapterHeader(
 
             BasicTextField(
                 state = searchFieldState,
+                enabled = enabled,
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focusRequester)
@@ -167,7 +172,7 @@ fun ChapterHeader(
                 interactionSource = interactionSource,
                 decorator = TextFieldDefaults.decorator(
                     state = searchFieldState,
-                    enabled = true,
+                    enabled = enabled,
                     lineLimits = TextFieldLineLimits.SingleLine,
                     outputTransformation = null,
                     interactionSource = interactionSource,
@@ -204,6 +209,7 @@ fun ChapterHeader(
                 }
             }
         }
+        actions()
     }
 }
 

@@ -23,7 +23,7 @@ import app.hikari.i18n.StringResource
 import app.hikari.presentation.core.components.SectionCard
 import app.hikari.presentation.core.components.material.SECONDARY_ALPHA
 import app.hikari.presentation.core.components.material.padding
-import app.hikari.presentation.core.i18n.stringResource
+import app.hikari.presentation.core.i18n.pluralStringResource
 import app.hikari.presentation.more.stats.data.StatsData
 import kotlin.math.roundToInt
 
@@ -58,7 +58,11 @@ fun LazyItemScope.BreakdownStatsSection(
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            text = "${stringResource(MR.strings.label_titles_count, item.count)} · $percent%",
+                            text = "${pluralStringResource(
+                                MR.plurals.label_titles_count,
+                                item.count,
+                                item.count,
+                            )} ($percent%)",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY_ALPHA),
                         )

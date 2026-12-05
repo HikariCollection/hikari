@@ -45,6 +45,7 @@ import app.hikari.presentation.components.AppBarActions
 import app.hikari.presentation.core.components.LazyColumnWithAction
 import app.hikari.presentation.core.components.material.Scaffold
 import app.hikari.presentation.core.components.material.padding
+import app.hikari.presentation.core.i18n.pluralStringResource
 import app.hikari.presentation.core.i18n.stringResource
 import app.hikari.presentation.core.screens.EmptyScreen
 import app.hikari.presentation.core.screens.LoadingScreen
@@ -216,7 +217,7 @@ class ClearDatabaseScreen : Screen() {
                     text = source.visualName,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Text(text = stringResource(MR.strings.clear_database_source_item_count, count))
+                Text(text = pluralStringResource(MR.plurals.clear_database_source_item_count, count.toInt(), count))
             }
             Checkbox(
                 checked = isSelected,

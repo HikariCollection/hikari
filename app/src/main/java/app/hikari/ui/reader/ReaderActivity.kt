@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -55,7 +56,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.core.view.WindowInsetsCompat
@@ -72,12 +77,14 @@ import app.hikari.core.metro.metroGraph
 import app.hikari.data.notification.NotificationReceiver
 import app.hikari.data.notification.Notifications
 import app.hikari.domain.base.BasePreferences
+import app.hikari.domain.manga.model.Manga
 import app.hikari.i18n.MR
 import app.hikari.presentation.core.screens.LoadingScreen
 import app.hikari.presentation.core.util.collectAsState
 import app.hikari.presentation.manga.components.ChapterBookmarkNoteDialog
 import app.hikari.presentation.reader.DisplayRefreshHost
 import app.hikari.presentation.reader.OrientationSelectDialog
+import app.hikari.presentation.reader.ReaderChapterListDialog
 import app.hikari.presentation.reader.ReaderContentOverlay
 import app.hikari.presentation.reader.ReaderNavigationOverlay
 import app.hikari.presentation.reader.ReaderNavigationOverlayState
@@ -90,6 +97,7 @@ import app.hikari.presentation.reader.settings.ReaderSettingsDialog
 import app.hikari.source.online.HttpSource
 import app.hikari.ui.base.activity.BaseActivity
 import app.hikari.ui.main.MainActivity
+import app.hikari.ui.manga.notes.MangaNotesScreen
 import app.hikari.ui.reader.ReaderViewModel.SetAsCoverResult.AddToLibraryFirst
 import app.hikari.ui.reader.ReaderViewModel.SetAsCoverResult.Error
 import app.hikari.ui.reader.ReaderViewModel.SetAsCoverResult.Success
@@ -121,6 +129,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import logcat.LogPriority
+import app.hikari.presentation.manga.MangaNotesScreen as MangaNotesContentScreen
 
 class ReaderActivity : BaseActivity() {
 
@@ -264,7 +273,7 @@ class ReaderActivity : BaseActivity() {
                 AppBars(state = state)
             }
 
-            if (state.isLoadingAdjacentChapter) {
+            if (state.isLoadingAdjacentChapter && state.dialog != ReaderViewModel.Dialog.ChapterList) {
                 AlertDialog(
                     onDismissRequest = {},
                     confirmButton = {},
@@ -288,6 +297,25 @@ class ReaderActivity : BaseActivity() {
                         onShowMenus = { setMenuVisibility(true) },
                         onHideMenus = { setMenuVisibility(false) },
                         viewModel = settingsViewModel,
+                    )
+                }
+                ReaderViewModel.Dialog.ChapterList -> {
+                    val chapters by viewModel.chapterListItems.collectAsState()
+                    ReaderChapterListDialog(
+                        chapters = chapters,
+                        showChapterNumber = state.manga?.displayMode == Manga.CHAPTER_DISPLAY_NUMBER,
+                        isJumping = state.isLoadingAdjacentChapter,
+                        onDismissRequest = onDismissRequest,
+                        onToggleBookmark = viewModel::toggleChapterBookmarkById,
+                        onEditBookmarkNote = viewModel::updateChapterBookmarkNote,
+                        onChapterSelected = { chapterId ->
+                            lifecycleScope.launch {
+                                if (viewModel.loadChapterById(chapterId)) {
+                                    viewModel.closeDialog()
+                                    setMenuVisibility(false)
+                                }
+                            }
+                        },
                     )
                 }
                 is ReaderViewModel.Dialog.ReadingModeSelect -> {
@@ -324,8 +352,37 @@ class ReaderActivity : BaseActivity() {
                     ChapterBookmarkNoteDialog(
                         chapter = dialog.chapter,
                         onDismissRequest = onDismissRequest,
-                        onSave = viewModel::updateChapterBookmarkNote,
+                        onSave = { note -> viewModel.updateChapterBookmarkNote(dialog.chapter.id, note) },
                     )
+                }
+                ReaderViewModel.Dialog.SeriesNotes -> {
+                    val manga = state.manga
+                    if (manga != null) {
+                        Dialog(
+                            onDismissRequest = onDismissRequest,
+                            properties = DialogProperties(
+                                usePlatformDefaultWidth = false,
+                                decorFitsSystemWindows = false,
+                            ),
+                        ) {
+                            val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+                            SideEffect {
+                                dialogWindow?.setSoftInputMode(
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+                                    } else {
+                                        @Suppress("DEPRECATION")
+                                        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                                    },
+                                )
+                            }
+                            MangaNotesContentScreen(
+                                state = MangaNotesScreen.State(manga, manga.notes),
+                                navigateUp = onDismissRequest,
+                                onUpdate = viewModel::updateMangaNotes,
+                            )
+                        }
+                    }
                 }
                 null -> {}
             }
@@ -379,6 +436,9 @@ class ReaderActivity : BaseActivity() {
                     }
                     ReaderViewModel.Event.PageChanged -> {
                         displayRefreshHost.flash()
+                    }
+                    ReaderViewModel.Event.ChapterLoadError -> {
+                        toast(MR.strings.reader_chapter_list_load_error)
                     }
                     is ReaderViewModel.Event.SetOrientation -> {
                         setOrientation(event.orientation)
@@ -573,6 +633,7 @@ class ReaderActivity : BaseActivity() {
             hasBookmarkNote = !state.bookmarkNote.isNullOrBlank(),
             onToggleBookmarked = viewModel::toggleChapterBookmark,
             onEditBookmarkNote = viewModel::openBookmarkNoteDialog,
+            onEditSeriesNotes = viewModel::openSeriesNotesDialog.takeIf { state.manga != null },
             onOpenInWebView = ::openChapterInWebView.takeIf { isHttpSource },
             onOpenInBrowser = ::openChapterInBrowser.takeIf { isHttpSource },
             onShare = ::shareChapter.takeIf { isHttpSource },
@@ -619,6 +680,7 @@ class ReaderActivity : BaseActivity() {
                 menuToggleToast?.cancel()
                 menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
             },
+            onClickChapterList = viewModel::openChapterListDialog,
             onClickSettings = viewModel::openSettingsDialog,
         )
     }
@@ -744,7 +806,6 @@ class ReaderActivity : BaseActivity() {
     private fun loadNextChapter() {
         lifecycleScope.launch {
             viewModel.loadNextChapter()
-            moveToPageIndex(0)
         }
     }
 
@@ -755,7 +816,6 @@ class ReaderActivity : BaseActivity() {
     private fun loadPreviousChapter() {
         lifecycleScope.launch {
             viewModel.loadPreviousChapter()
-            moveToPageIndex(0)
         }
     }
 

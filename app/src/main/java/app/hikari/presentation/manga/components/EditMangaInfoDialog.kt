@@ -58,6 +58,11 @@ fun EditMangaInfoDialog(
                     label = { Text(text = stringResource(MR.strings.label_manga_title)) },
                     singleLine = true,
                     isError = !canSave,
+                    supportingText = if (!canSave) {
+                        { Text(text = stringResource(MR.strings.error_title_required)) }
+                    } else {
+                        null
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(

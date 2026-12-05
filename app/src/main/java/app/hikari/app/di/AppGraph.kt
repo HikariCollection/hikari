@@ -1,5 +1,6 @@
 package app.hikari.app.di
 
+import android.app.Application
 import android.content.Context
 import app.hikari.App
 import app.hikari.core.metro.IsDebugBuild
@@ -75,6 +76,7 @@ interface AppGraph : ViewModelGraph {
     fun inject(notificationReceiver: NotificationReceiver)
     fun inject(notificationReceiver: SecureActivityDelegateImpl)
 
+    val application: Application
     val context: Context
 
     val viewModelFactory: MetroViewModelFactory
@@ -125,6 +127,6 @@ interface AppGraph : ViewModelGraph {
 
     @DependencyGraph.Factory
     fun interface Factory {
-        fun create(@Provides context: Context, @Provides @IsDebugBuild isDebugBuild: Boolean): AppGraph
+        fun create(@Provides application: Application, @Provides @IsDebugBuild isDebugBuild: Boolean): AppGraph
     }
 }

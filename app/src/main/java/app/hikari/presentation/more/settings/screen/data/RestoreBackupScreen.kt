@@ -1,6 +1,6 @@
 package app.hikari.presentation.more.settings.screen.data
 
-import android.content.Context
+import android.app.Application
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -231,7 +231,7 @@ class RestoreBackupScreen(
 class RestoreBackupViewModel(
     @Assisted private val uri: String,
     private val backupFileValidator: BackupFileValidator,
-    private val context: Context,
+    private val context: Application,
 ) : ViewModel() {
 
     val state: StateFlow<RestoreBackupViewModel.State>

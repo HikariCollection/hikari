@@ -94,6 +94,10 @@ fun RandomMangaPickerDialog(
                         MangaCover.Book(
                             data = manga,
                             modifier = Modifier.width(84.dp),
+                            onClick = {
+                                onDismissRequest()
+                                onOpenManga(manga)
+                            },
                         )
                         Column(
                             modifier = Modifier.weight(1f),
@@ -176,7 +180,8 @@ fun RandomMangaPickerDialog(
                             )
                         }
                     }
-                } else {
+                }
+                if (item == null || item.libraryManga.unreadCount == 0L) {
                     TextButton(onClick = onDismissRequest) {
                         Text(text = stringResource(MR.strings.action_close))
                     }

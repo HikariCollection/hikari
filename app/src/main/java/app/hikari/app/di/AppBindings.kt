@@ -1,5 +1,7 @@
 package app.hikari.app.di
 
+import android.app.Application
+import android.content.Context
 import app.hikari.core.common.util.system.logcat
 import app.hikari.core.metro.AppCoroutineScope
 import app.hikari.core.metro.IsDebugBuild
@@ -23,6 +25,9 @@ import nl.adaptivity.xmlutil.serialization.XML
 
 @BindingContainer
 object AppBindings {
+
+    @Provides
+    fun providesContext(application: Application): Context = application
 
     @Provides
     @SingleIn(AppScope::class)

@@ -12,7 +12,7 @@ import app.hikari.ui.reader.viewer.GestureDetectorWithLongTap
  * events in order to work with child views that need to disable touch events on this parent. The
  * pager can also be declared to be vertical by creating it with [isHorizontal] to false.
  */
-open class Pager(
+open class Pager @JvmOverloads constructor(
     context: Context,
     isHorizontal: Boolean = true,
 ) : DirectionalViewPager(context, isHorizontal) {
@@ -32,6 +32,7 @@ open class Pager(
      */
     private val gestureListener = object : GestureDetectorWithLongTap.Listener() {
         override fun onSingleTapConfirmed(ev: MotionEvent): Boolean {
+            performClick()
             tapListener?.invoke(ev)
             return true
         }
@@ -100,6 +101,10 @@ open class Pager(
     override fun executeKeyEvent(event: KeyEvent): Boolean {
         // Disable viewpager's default key event handling
         return false
+    }
+
+    override fun performClick(): Boolean {
+        return super.performClick()
     }
 
     /**

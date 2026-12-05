@@ -44,6 +44,21 @@ class HiddenMangaFilterSortTest {
     )
 
     @Test
+    fun `invert selects all visible items when none are selected`() {
+        invertHiddenMangaSelection(items, emptySet()) shouldBe setOf(1L, 2L, 3L)
+    }
+
+    @Test
+    fun `invert clears a full selection`() {
+        invertHiddenMangaSelection(items, setOf(1L, 2L, 3L)) shouldBe emptySet<Long>()
+    }
+
+    @Test
+    fun `invert returns only unselected filtered items`() {
+        invertHiddenMangaSelection(items.take(2), setOf(1L, 3L)) shouldBe setOf(2L)
+    }
+
+    @Test
     fun `buildHiddenMangaSourceFilters groups counts and sorts alphabetically`() {
         val filters = buildHiddenMangaSourceFilters(items)
 

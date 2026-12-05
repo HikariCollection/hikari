@@ -12,6 +12,7 @@ import app.hikari.i18n.MR
 import app.hikari.icons.custommaterialsymbols.CustomMaterialSymbols
 import app.hikari.icons.custommaterialsymbols.rounded.CropOff
 import app.hikari.icons.materialsymbols.MaterialSymbols
+import app.hikari.icons.materialsymbols.automirroredrounded.FormatListBulleted
 import app.hikari.icons.materialsymbols.rounded.Crop
 import app.hikari.icons.materialsymbols.rounded.Settings
 import app.hikari.presentation.core.i18n.stringResource
@@ -26,6 +27,7 @@ fun ReaderBottomBar(
     onClickOrientation: () -> Unit,
     cropEnabled: Boolean,
     onClickCropBorder: () -> Unit,
+    onClickChapterList: () -> Unit,
     onClickSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -53,6 +55,13 @@ fun ReaderBottomBar(
             Icon(
                 imageVector = if (cropEnabled) MaterialSymbols.Rounded.Crop else CustomMaterialSymbols.Rounded.CropOff,
                 contentDescription = stringResource(MR.strings.pref_crop_borders),
+            )
+        }
+
+        IconButton(onClick = onClickChapterList) {
+            Icon(
+                imageVector = MaterialSymbols.AutoMirroredRounded.FormatListBulleted,
+                contentDescription = stringResource(MR.strings.action_view_chapters),
             )
         }
 

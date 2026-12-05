@@ -1,5 +1,6 @@
 package app.hikari.presentation.more.stats.components
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,10 +21,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -31,6 +34,7 @@ import app.hikari.i18n.MR
 import app.hikari.presentation.core.components.SectionCard
 import app.hikari.presentation.core.components.material.SECONDARY_ALPHA
 import app.hikari.presentation.core.components.material.padding
+import app.hikari.presentation.core.i18n.pluralStringResource
 import app.hikari.presentation.core.i18n.stringResource
 import app.hikari.presentation.more.stats.data.StatsData
 import app.hikari.presentation.util.toDurationString
@@ -46,15 +50,18 @@ private enum class ActivityRange(val days: Int) {
 fun LazyItemScope.ActivityStatsSection(
     data: StatsData.Activity,
 ) {
-    var selectedRange by remember { mutableStateOf(ActivityRange.SEVEN_DAYS) }
+    var selectedRange by rememberSaveable { mutableStateOf(ActivityRange.SEVEN_DAYS) }
     val buckets = remember(data.dailyBuckets30Days, selectedRange) {
         data.dailyBuckets30Days.takeLast(selectedRange.days)
     }
-    var selectedIndex by remember(buckets) {
-        mutableIntStateOf(
-            buckets.indexOfLast { it.durationMs > 0L }.takeIf { it >= 0 } ?: (buckets.lastIndex.coerceAtLeast(0)),
-        )
+    var tappedIndex by rememberSaveable(selectedRange) { mutableIntStateOf(-1) }
+    val selectedIndex = if (tappedIndex < 0) {
+        resolveInitialBucketIndex(buckets)
+    } else {
+        clampBucketIndex(tappedIndex, buckets.size)
     }
+    val locale = LocalConfiguration.current.locales[0]
+    val pattern = remember(locale) { DateFormat.getBestDateTimePattern(locale, "Md") }
 
     SectionCard(MR.strings.label_reading_activity_section) {
         Column(
@@ -109,14 +116,16 @@ fun LazyItemScope.ActivityStatsSection(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY_ALPHA),
                 )
             } else if (selectedBucket != null) {
-                val durationText = remember(selectedBucket.durationMs) {
+                val durationText = remember(selectedBucket.durationMs, locale, none) {
                     selectedBucket.durationMs
                         .toDuration(DurationUnit.MILLISECONDS)
                         .toDurationString(context, fallback = none)
                 }
-                val dateLabel = "${selectedBucket.date.month.ordinal + 1}/${selectedBucket.date.day}"
+                val dateLabel = formatActivityBucketDate(selectedBucket.date, pattern, locale)
+                val count = selectedBucket.chaptersRead
+                val chapters = pluralStringResource(MR.plurals.manga_num_chapters, count, count)
                 Text(
-                    text = "$dateLabel · $durationText (${selectedBucket.chaptersRead})",
+                    text = "$dateLabel, $durationText ($chapters)",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -149,7 +158,7 @@ fun LazyItemScope.ActivityStatsSection(
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(4.dp))
-                            .clickable { selectedIndex = index },
+                            .clickable { tappedIndex = index },
                         contentAlignment = Alignment.BottomCenter,
                     ) {
                         Box(
@@ -170,12 +179,12 @@ fun LazyItemScope.ActivityStatsSection(
                 val first = buckets.first().date
                 val last = buckets.last().date
                 Text(
-                    text = "${first.month.ordinal + 1}/${first.day}",
+                    text = formatActivityBucketDate(first, pattern, locale),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY_ALPHA),
                 )
                 Text(
-                    text = "${last.month.ordinal + 1}/${last.day}",
+                    text = formatActivityBucketDate(last, pattern, locale),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY_ALPHA),
                 )

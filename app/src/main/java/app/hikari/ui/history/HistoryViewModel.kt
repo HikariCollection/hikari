@@ -1,6 +1,6 @@
 package app.hikari.ui.history
 
-import android.content.Context
+import android.app.Application
 import android.net.Uri
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Immutable
@@ -65,7 +65,7 @@ import kotlin.time.Duration.Companion.seconds
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class HistoryViewModel(
-    private val context: Context,
+    private val context: Application,
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val addTracks: AddTracks,
     private val exportHistory: ExportHistory,

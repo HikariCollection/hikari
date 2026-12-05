@@ -206,12 +206,7 @@ private fun DownloadedIndicator(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
-            contentDescription = null,
-            modifier = Modifier.size(IndicatorSize),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        ChapterDownloadedIcon(contentDescription = null)
         DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {
             DropdownMenuItem(
                 text = { Text(text = stringResource(MR.strings.action_delete)) },
@@ -269,6 +264,16 @@ private fun Modifier.commonClickable(
         radius = IconButtonTokens.StateLayerSize / 2,
     ),
 )
+
+@Composable
+internal fun ChapterDownloadedIcon(contentDescription: String?) {
+    Icon(
+        imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
+        contentDescription = contentDescription,
+        modifier = Modifier.size(IndicatorSize),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
 
 private val IndicatorSize = 26.dp
 private val IndicatorPadding = 1.dp

@@ -323,8 +323,6 @@ data class BrowseSourceScreen(
                     onReset = viewModel::resetFilters,
                     onFilter = { viewModel.search(filters = state.filters) },
                     onUpdate = viewModel::setFilters,
-                    showHiddenItems = showHiddenItems,
-                    onShowHiddenItemsChange = viewModel::setShowHiddenItems,
                 )
             }
             is BrowseSourceViewModel.Dialog.AddDuplicateManga -> {

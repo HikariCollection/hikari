@@ -6,6 +6,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import app.hikari.domain.manga.model.Manga
 import app.hikari.i18n.MR
+import app.hikari.presentation.core.i18n.pluralStringResource
 import app.hikari.presentation.core.i18n.stringResource
 
 @Composable
@@ -67,7 +68,7 @@ fun RemoveMangasDialog(
             Text(text = stringResource(MR.strings.are_you_sure))
         },
         text = {
-            Text(text = stringResource(MR.strings.remove_manga_selection, count))
+            Text(text = pluralStringResource(MR.plurals.remove_manga_selection, count, count))
         },
     )
 }

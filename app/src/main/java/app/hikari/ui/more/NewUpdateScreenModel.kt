@@ -1,6 +1,6 @@
 package app.hikari.ui.more
 
-import android.content.Context
+import android.app.Application
 import android.content.Intent
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -37,7 +37,7 @@ import java.io.File
 class NewUpdateScreenModel(
     @Assisted changelogInfo: String,
     @Assisted private val downloadLink: String,
-    private val context: Context,
+    private val context: Application,
     private val network: NetworkHelper,
     private val preferences: BasePreferences,
 ) : ViewModel() {

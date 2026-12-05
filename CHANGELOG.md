@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- In-reader series notes via the Reader top bar overflow menu (`Notes`), plus chapter bookmark note editing directly from the in-reader chapter list while keeping filters and scroll position intact.
+- In-reader chapter list in Pager and Webtoon modes. Open it from the bottom bar to find the current chapter, search, filter by unread or bookmarked, optionally show skipped chapters, and toggle bookmarks. The list shows reading progress, bookmark notes, and download status. Jumping to an unread chapter resumes saved progress; jumping to a read chapter starts at page one.
+
+### Changed
+
+- Bookmarks & Notes and Hidden Manga use the same fast-scrolling lists as History. Bookmarks filters sit below the toolbar and hide during selection. Hidden Manga can invert selection within the current filter.
+- Statistics remembers the chart range and selected bar, uses local date ordering, and labels chapter counts. History and Bookmarks exports now remember the selected format across rotation.
+- The metadata editor explains why a blank title cannot be saved. Long chapter note titles leave room for editing, and tapping a Random Manga Picker cover opens details.
+- Source Browse keeps **Show hidden** beside **Filter** instead of repeating it in the filter dialog.
+- External deep links now open through allowlisted intents. Updated application-scoped dependencies, WebView compatibility checks, fast-scroller accessibility, count plurals, Android backup rules, and lint error checks.
+
+### Fixed
+
+- Edit notes header jumping on launch when the soft keyboard opens.
+
 ## [0.0.7] - 2026-12-03
 
 ### Added

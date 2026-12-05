@@ -40,7 +40,6 @@ import app.hikari.ui.reader.viewer.pager.transform.resetPageTransform
 import app.hikari.ui.reader.viewer.position
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
-import kotlin.math.min
 
 /**
  * Implementation of a [Viewer] to display pages with a [ViewPager].
@@ -89,6 +88,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         )
 
     private val pagerItems = PagerItems(isReversed = this is R2LPagerViewer)
+    private var positionedChapters: ViewerChapters? = null
 
     /**
      * Adapter of the pager.
@@ -256,13 +256,16 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             adapter.items.getOrNull(pager.currentItem) is ChapterTransition
         adapter.setChapters(chapters, forceTransition)
 
-        // Layout the pager once a chapter is being set
-        if (pager.isGone) {
-            logcat { "Pager first layout" }
+        val startPage = chapters.startPage.takeIf { positionedChapters !== chapters }
+        if (pager.isGone || startPage != null) {
             val pages = chapters.currChapter.pages ?: return
-            moveToPage(pages[min(chapters.currChapter.requestedPage, pages.lastIndex)])
+            val requestedPage = if (pager.isGone) chapters.currChapter.requestedPage else startPage ?: 0
+            val page = pages[requestedPage.coerceIn(0, pages.lastIndex)]
+            val position = adapter.items.indexOf(page)
+            if (position >= 0) pager.setCurrentItem(position, false)
             pager.isVisible = true
         }
+        positionedChapters = chapters
 
         pager.addOnPageChangeListener(pagerListener)
         // Manually call onPageChange to update the UI

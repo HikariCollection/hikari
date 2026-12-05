@@ -85,6 +85,10 @@ class WebtoonRecyclerView @JvmOverloads constructor(
         return super.onTouchEvent(e)
     }
 
+    override fun performClick(): Boolean {
+        return super.performClick()
+    }
+
     override fun onScrolled(dx: Int, dy: Int) {
         super.onScrolled(dx, dy)
         val layoutManager = layoutManager
@@ -246,6 +250,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
             // A tap is confirmed after a delay, by when the reader can be gone, and scrolling a detached list
             // lays out pages that can't compose
             if (!tapDuringManualScroll && isAttachedToWindow) {
+                performClick()
                 tapListener?.invoke(ev)
             }
             return false

@@ -54,6 +54,7 @@ fun ReaderAppBars(
     hasBookmarkNote: Boolean,
     onToggleBookmarked: () -> Unit,
     onEditBookmarkNote: () -> Unit,
+    onEditSeriesNotes: (() -> Unit)?,
     onOpenInWebView: (() -> Unit)?,
     onOpenInBrowser: (() -> Unit)?,
     onShare: (() -> Unit)?,
@@ -75,6 +76,7 @@ fun ReaderAppBars(
     onClickOrientation: () -> Unit,
     cropEnabled: Boolean,
     onClickCropBorder: () -> Unit,
+    onClickChapterList: () -> Unit,
     onClickSettings: () -> Unit,
 ) {
     val backgroundColor = MaterialTheme.colorScheme
@@ -98,6 +100,7 @@ fun ReaderAppBars(
                 hasBookmarkNote = hasBookmarkNote,
                 onToggleBookmarked = onToggleBookmarked,
                 onEditBookmarkNote = onEditBookmarkNote,
+                onEditSeriesNotes = onEditSeriesNotes,
                 onOpenInWebView = onOpenInWebView,
                 onOpenInBrowser = onOpenInBrowser,
                 onShare = onShare,
@@ -176,6 +179,7 @@ fun ReaderAppBars(
                     onClickOrientation = onClickOrientation,
                     cropEnabled = cropEnabled,
                     onClickCropBorder = onClickCropBorder,
+                    onClickChapterList = onClickChapterList,
                     onClickSettings = onClickSettings,
                 )
             }

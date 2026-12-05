@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
@@ -63,6 +62,7 @@ import app.hikari.presentation.components.DropdownMenu
 import app.hikari.presentation.components.RadioMenuItem
 import app.hikari.presentation.components.SearchToolbar
 import app.hikari.presentation.components.relativeDateText
+import app.hikari.presentation.core.components.FastScrollLazyColumn
 import app.hikari.presentation.core.components.Pill
 import app.hikari.presentation.core.components.material.DISABLED_ALPHA
 import app.hikari.presentation.core.components.material.SECONDARY_ALPHA
@@ -71,6 +71,7 @@ import app.hikari.presentation.core.components.material.padding
 import app.hikari.presentation.core.i18n.stringResource
 import app.hikari.presentation.core.screens.EmptyScreen
 import app.hikari.presentation.core.screens.LoadingScreen
+import app.hikari.presentation.core.util.plus
 import app.hikari.presentation.core.util.selectedBackground
 import app.hikari.presentation.manga.components.DotSeparatorText
 import app.hikari.presentation.manga.components.MangaCover
@@ -106,88 +107,100 @@ fun BookmarksAndNotesScreenContent(
 
     Scaffold(
         topBar = { scrollBehavior ->
-            if (successState != null && selectionMode) {
-                AppBar(
-                    titleContent = { Text(text = "${successState.selectedChapterIds.size}") },
-                    actions = {
-                        AppBarActions(
-                            listOf(
-                                AppBar.Action(
-                                    title = stringResource(MR.strings.action_select_all),
-                                    icon = MaterialSymbols.Rounded.SelectAll,
-                                    onClick = onSelectAll,
-                                ),
-                                AppBar.Action(
-                                    title = stringResource(MR.strings.action_select_inverse),
-                                    icon = MaterialSymbols.Rounded.FlipToBack,
-                                    onClick = onInvertSelection,
-                                ),
-                                AppBar.Action(
-                                    title = stringResource(MR.strings.action_remove_bookmark),
-                                    icon = MaterialSymbols.Rounded.BookmarkRemove,
-                                    onClick = onUnbookmarkSelected,
-                                ),
-                            ),
-                        )
-                    },
-                    isActionMode = true,
-                    onCancelActionMode = onClearSelection,
-                )
-            } else {
-                var sortMenuExpanded by remember { mutableStateOf(false) }
-                SearchToolbar(
-                    titleContent = { AppBarTitle(stringResource(MR.strings.label_bookmarks_and_notes)) },
-                    searchQuery = successState?.query?.searchQuery,
-                    onChangeSearchQuery = onSearchQueryChange,
-                    placeholderText = stringResource(MR.strings.search_bookmarks_and_notes),
-                    navigateUp = navigateUp,
-                    actions = {
-                        if (successState != null) {
-                            Box {
-                                AppBarActions(
-                                    listOf(
-                                        AppBar.Action(
-                                            title = stringResource(MR.strings.action_sort),
-                                            icon = MaterialSymbols.Rounded.SortByAlpha,
-                                            onClick = { sortMenuExpanded = true },
-                                        ),
-                                    ),
-                                )
-                                DropdownMenu(
-                                    expanded = sortMenuExpanded,
-                                    onDismissRequest = { sortMenuExpanded = false },
-                                ) {
-                                    RadioMenuItem(
-                                        text = { Text(stringResource(MR.strings.bookmarks_sort_recent)) },
-                                        isChecked = successState.query.sort == BookmarksAndNotesSort.RECENT,
-                                        onClick = {
-                                            onSelectSort(BookmarksAndNotesSort.RECENT)
-                                            sortMenuExpanded = false
-                                        },
-                                    )
-                                    RadioMenuItem(
-                                        text = { Text(stringResource(MR.strings.bookmarks_sort_title)) },
-                                        isChecked = successState.query.sort == BookmarksAndNotesSort.TITLE,
-                                        onClick = {
-                                            onSelectSort(BookmarksAndNotesSort.TITLE)
-                                            sortMenuExpanded = false
-                                        },
-                                    )
-                                }
-                            }
+            Column {
+                if (successState != null && selectionMode) {
+                    AppBar(
+                        titleContent = { Text(text = "${successState.selectedChapterIds.size}") },
+                        actions = {
                             AppBarActions(
                                 listOf(
                                     AppBar.Action(
-                                        title = stringResource(MR.strings.action_export_bookmarks_and_notes),
-                                        icon = MaterialSymbols.Rounded.Share,
-                                        onClick = onClickExport,
+                                        title = stringResource(MR.strings.action_select_all),
+                                        icon = MaterialSymbols.Rounded.SelectAll,
+                                        onClick = onSelectAll,
+                                    ),
+                                    AppBar.Action(
+                                        title = stringResource(MR.strings.action_select_inverse),
+                                        icon = MaterialSymbols.Rounded.FlipToBack,
+                                        onClick = onInvertSelection,
+                                    ),
+                                    AppBar.Action(
+                                        title = stringResource(MR.strings.action_remove_bookmark),
+                                        icon = MaterialSymbols.Rounded.BookmarkRemove,
+                                        onClick = onUnbookmarkSelected,
                                     ),
                                 ),
                             )
-                        }
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
+                        },
+                        isActionMode = true,
+                        onCancelActionMode = onClearSelection,
+                    )
+                } else {
+                    var sortMenuExpanded by remember { mutableStateOf(false) }
+                    SearchToolbar(
+                        titleContent = { AppBarTitle(stringResource(MR.strings.label_bookmarks_and_notes)) },
+                        searchQuery = successState?.query?.searchQuery,
+                        onChangeSearchQuery = onSearchQueryChange,
+                        placeholderText = stringResource(MR.strings.search_bookmarks_and_notes),
+                        navigateUp = navigateUp,
+                        actions = {
+                            if (successState != null) {
+                                Box {
+                                    AppBarActions(
+                                        listOf(
+                                            AppBar.Action(
+                                                title = stringResource(MR.strings.action_sort),
+                                                icon = MaterialSymbols.Rounded.SortByAlpha,
+                                                onClick = { sortMenuExpanded = true },
+                                            ),
+                                        ),
+                                    )
+                                    DropdownMenu(
+                                        expanded = sortMenuExpanded,
+                                        onDismissRequest = { sortMenuExpanded = false },
+                                    ) {
+                                        RadioMenuItem(
+                                            text = { Text(stringResource(MR.strings.bookmarks_sort_recent)) },
+                                            isChecked = successState.query.sort == BookmarksAndNotesSort.RECENT,
+                                            onClick = {
+                                                onSelectSort(BookmarksAndNotesSort.RECENT)
+                                                sortMenuExpanded = false
+                                            },
+                                        )
+                                        RadioMenuItem(
+                                            text = { Text(stringResource(MR.strings.bookmarks_sort_title)) },
+                                            isChecked = successState.query.sort == BookmarksAndNotesSort.TITLE,
+                                            onClick = {
+                                                onSelectSort(BookmarksAndNotesSort.TITLE)
+                                                sortMenuExpanded = false
+                                            },
+                                        )
+                                    }
+                                }
+                                AppBarActions(
+                                    listOf(
+                                        AppBar.Action(
+                                            title = stringResource(MR.strings.action_export_bookmarks_and_notes),
+                                            icon = MaterialSymbols.Rounded.Share,
+                                            onClick = onClickExport,
+                                        ),
+                                    ),
+                                )
+                            }
+                        },
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
+
+                if (successState != null && !selectionMode) {
+                    FilterChipsRow(
+                        selectedFilter = successState.query.filter,
+                        libraryOnly = successState.query.libraryOnly,
+                        onSelectFilter = onSelectFilter,
+                        onToggleLibraryOnly = onToggleLibraryOnly,
+                    )
+                    HorizontalDivider()
+                }
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -197,50 +210,34 @@ fun BookmarksAndNotesScreenContent(
             return@Scaffold
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-        ) {
-            FilterChipsRow(
-                selectedFilter = successState.query.filter,
-                libraryOnly = successState.query.libraryOnly,
-                onSelectFilter = onSelectFilter,
-                onToggleLibraryOnly = onToggleLibraryOnly,
-            )
-
-            if (successState.groups.isEmpty()) {
-                val emptyRes = if (!successState.query.searchQuery.isNullOrBlank()) {
-                    MR.strings.no_results_found
-                } else {
-                    MR.strings.bookmarks_empty
-                }
-                EmptyScreen(
-                    stringRes = emptyRes,
-                    modifier = Modifier.weight(1f),
-                )
+        if (successState.groups.isEmpty()) {
+            val emptyRes = if (!successState.query.searchQuery.isNullOrBlank()) {
+                MR.strings.no_results_found
             } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentPadding = PaddingValues(bottom = 16.dp),
-                ) {
-                    items(
-                        items = successState.groups,
-                        key = { it.manga.id },
-                    ) { group ->
-                        MangaBookmarksGroupItem(
-                            group = group,
-                            selectedChapterIds = successState.selectedChapterIds,
-                            selectionMode = selectionMode,
-                            onOpenManga = { onOpenManga(group.manga.id) },
-                            onOpenSeriesNotes = { onOpenSeriesNotes(group.manga) },
-                            onOpenChapter = onOpenChapter,
-                            onToggleChapterSelection = onToggleChapterSelection,
-                            onEditBookmarkNote = onEditBookmarkNote,
-                        )
-                    }
+                MR.strings.bookmarks_empty
+            }
+            EmptyScreen(
+                stringRes = emptyRes,
+                modifier = Modifier.padding(paddingValues),
+            )
+        } else {
+            FastScrollLazyColumn(
+                contentPadding = paddingValues + PaddingValues(bottom = 16.dp),
+            ) {
+                items(
+                    items = successState.groups,
+                    key = { it.manga.id },
+                ) { group ->
+                    MangaBookmarksGroupItem(
+                        group = group,
+                        selectedChapterIds = successState.selectedChapterIds,
+                        selectionMode = selectionMode,
+                        onOpenManga = { onOpenManga(group.manga.id) },
+                        onOpenSeriesNotes = { onOpenSeriesNotes(group.manga) },
+                        onOpenChapter = onOpenChapter,
+                        onToggleChapterSelection = onToggleChapterSelection,
+                        onEditBookmarkNote = onEditBookmarkNote,
+                    )
                 }
             }
         }
@@ -255,8 +252,8 @@ private fun FilterChipsRow(
     onToggleLibraryOnly: () -> Unit,
 ) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = MaterialTheme.padding.medium, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = MaterialTheme.padding.small),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
         item {
             FilterChip(

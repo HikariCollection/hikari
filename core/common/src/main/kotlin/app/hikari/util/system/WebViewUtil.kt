@@ -20,6 +20,7 @@ object WebViewUtil {
     private const val CHROME_PACKAGE = "com.android.chrome"
     private const val YOUTUBE_FOR_TV_PACKAGE = "com.google.android.youtube.tv"
     private const val SYSTEM_SETTINGS_PACKAGE = "com.android.settings"
+    private const val ANDROID_PACKAGE = "android"
 
     const val MINIMUM_WEBVIEW_VERSION = 118
 
@@ -62,17 +63,21 @@ object WebViewUtil {
     }
 
     fun spoofedPackageName(context: Context): String {
-        return runCatching { context.packageManager.getPackageInfo(CHROME_PACKAGE, 0) }
-            .recoverCatching { context.packageManager.getPackageInfo(SYSTEM_SETTINGS_PACKAGE, 0) }
-            .recoverCatching { context.packageManager.getPackageInfo(YOUTUBE_FOR_TV_PACKAGE, 0) }
-            .fold(
-                onSuccess = { it.packageName },
-                onFailure = {
-                    context.packageManager.getInstalledPackages(0)
-                        .random().packageName
-                },
-            )
+        val packageManager = context.packageManager
+        return resolveSpoofedPackageName { packageName ->
+            runCatching { packageManager.getPackageInfo(packageName, 0) }.isSuccess
+        }
     }
+
+    internal fun resolveSpoofedPackageName(isPackageInstalled: (String) -> Boolean): String {
+        return SPOOFED_PACKAGE_CANDIDATES.firstOrNull(isPackageInstalled) ?: ANDROID_PACKAGE
+    }
+
+    private val SPOOFED_PACKAGE_CANDIDATES = listOf(
+        CHROME_PACKAGE,
+        SYSTEM_SETTINGS_PACKAGE,
+        YOUTUBE_FOR_TV_PACKAGE,
+    )
 }
 
 fun WebView.isOutdated(): Boolean {
