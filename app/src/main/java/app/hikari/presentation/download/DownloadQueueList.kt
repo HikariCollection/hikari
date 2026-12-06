@@ -67,9 +67,11 @@ fun DownloadQueueList(
     sections: List<DownloadQueueSection>,
     lazyListState: LazyListState,
     contentPadding: PaddingValues,
+    reorderEnabled: Boolean,
     onReorder: (List<Download>) -> Unit,
     onMove: (Download, toTop: Boolean) -> Unit,
     onMoveSeries: (Download, toTop: Boolean) -> Unit,
+    onRetry: (Download) -> Unit,
     onCancel: (Download) -> Unit,
     onCancelSeries: (Download) -> Unit,
     modifier: Modifier = Modifier,
@@ -147,10 +149,15 @@ fun DownloadQueueList(
     ) {
         sectionsState.forEach { section ->
             item(key = section.key) {
-                ReorderableItem(reorderableState, section.key, enabled = draggingSectionId == null) { isDragging ->
+                ReorderableItem(
+                    state = reorderableState,
+                    key = section.key,
+                    enabled = reorderEnabled && draggingSectionId == null,
+                ) { isDragging ->
                     DownloadQueueHeader(
                         section = section,
                         isDragging = isDragging,
+                        reorderEnabled = reorderEnabled,
                         onDragStarted = { isSectionDragging = true },
                         onDragStopped = onDragStopped,
                     )
@@ -164,11 +171,12 @@ fun DownloadQueueList(
                     ReorderableItem(
                         state = reorderableState,
                         key = download.key,
-                        enabled = draggingSectionId == null || draggingSectionId == section.id,
+                        enabled = reorderEnabled && (draggingSectionId == null || draggingSectionId == section.id),
                     ) { isDragging ->
                         DownloadQueueItem(
                             download = download,
                             isDragging = isDragging,
+                            reorderEnabled = reorderEnabled,
                             modifier = if (isDragging || download.key == lastDraggedKey) {
                                 Modifier.keepInSection(
                                     lazyListState = lazyListState,
@@ -179,8 +187,8 @@ fun DownloadQueueList(
                             } else {
                                 Modifier
                             },
-                            canMoveToTop = download != firstDownload,
-                            canMoveToBottom = download != lastDownload,
+                            canMoveToTop = !reorderEnabled || download != firstDownload,
+                            canMoveToBottom = !reorderEnabled || download != lastDownload,
                             onDragStarted = {
                                 draggingSectionId = section.id
                                 lastDraggedKey = download.key
@@ -188,6 +196,7 @@ fun DownloadQueueList(
                             onDragStopped = onDragStopped,
                             onMove = { toTop -> onMove(download, toTop) },
                             onMoveSeries = { toTop -> onMoveSeries(download, toTop) },
+                            onRetry = { onRetry(download) },
                             onCancel = { onCancel(download) },
                             onCancelSeries = { onCancelSeries(download) },
                         )
@@ -274,6 +283,7 @@ private fun Modifier.keepInSection(
 private fun ReorderableCollectionItemScope.DownloadQueueHeader(
     section: DownloadQueueSection,
     isDragging: Boolean,
+    reorderEnabled: Boolean,
     onDragStarted: () -> Unit,
     onDragStopped: () -> Unit,
 ) {
@@ -290,7 +300,9 @@ private fun ReorderableCollectionItemScope.DownloadQueueHeader(
                 text = "${section.name} (${section.downloads.size})",
                 modifier = Modifier.weight(1f),
             )
-            DragHandle(onDragStarted = onDragStarted, onDragStopped = onDragStopped)
+            if (reorderEnabled) {
+                DragHandle(onDragStarted = onDragStarted, onDragStopped = onDragStopped)
+            }
         }
     }
 }
@@ -299,18 +311,22 @@ private fun ReorderableCollectionItemScope.DownloadQueueHeader(
 private fun ReorderableCollectionItemScope.DownloadQueueItem(
     download: Download,
     isDragging: Boolean,
+    reorderEnabled: Boolean,
     canMoveToTop: Boolean,
     canMoveToBottom: Boolean,
     onDragStarted: () -> Unit,
     onDragStopped: () -> Unit,
     onMove: (toTop: Boolean) -> Unit,
     onMoveSeries: (toTop: Boolean) -> Unit,
+    onRetry: () -> Unit,
     onCancel: () -> Unit,
     onCancelSeries: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val status by remember(download) { download.statusFlow }.collectAsState()
     val progress by remember(download) { download.pagesProgressFlow() }.collectAsState(null)
     val animatedProgress by animateFloatAsState(progress?.fraction ?: 0f, label = "progress")
+    val isError = status == Download.State.ERROR
 
     Surface(
         modifier = modifier,
@@ -319,12 +335,14 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
     ) {
         Row(
             modifier = Modifier.padding(
-                start = MaterialTheme.padding.small,
+                start = if (reorderEnabled) MaterialTheme.padding.small else MaterialTheme.padding.medium,
                 end = MaterialTheme.padding.extraSmall,
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DragHandle(onDragStarted = onDragStarted, onDragStopped = onDragStopped)
+            if (reorderEnabled) {
+                DragHandle(onDragStarted = onDragStarted, onDragStopped = onDragStopped)
+            }
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -339,12 +357,20 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    progress?.let {
+                    if (isError) {
                         Text(
-                            text = "${it.downloadedPages}/${it.pageCount}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = stringResource(MR.strings.download_queue_status_failed),
+                            color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
                         )
+                    } else {
+                        progress?.let {
+                            Text(
+                                text = "${it.downloadedPages}/${it.pageCount}",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
                 Text(
@@ -358,11 +384,18 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = MaterialTheme.padding.extraSmall),
+                    color = if (isError) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
                 )
             }
             DownloadQueueItemMenu(
+                isError = isError,
                 canMoveToTop = canMoveToTop,
                 canMoveToBottom = canMoveToBottom,
+                onRetry = onRetry,
                 onMove = onMove,
                 onMoveSeries = onMoveSeries,
                 onCancel = onCancel,
@@ -388,8 +421,10 @@ private fun ReorderableCollectionItemScope.DragHandle(onDragStarted: () -> Unit,
 
 @Composable
 private fun DownloadQueueItemMenu(
+    isError: Boolean,
     canMoveToTop: Boolean,
     canMoveToBottom: Boolean,
+    onRetry: () -> Unit,
     onMove: (toTop: Boolean) -> Unit,
     onMoveSeries: (toTop: Boolean) -> Unit,
     onCancel: () -> Unit,
@@ -405,6 +440,15 @@ private fun DownloadQueueItemMenu(
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = closeMenu) {
+            if (isError) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(MR.strings.action_retry)) },
+                    onClick = {
+                        closeMenu()
+                        onRetry()
+                    },
+                )
+            }
             if (canMoveToTop) {
                 DropdownMenuItem(
                     text = { Text(stringResource(MR.strings.action_move_to_top)) },

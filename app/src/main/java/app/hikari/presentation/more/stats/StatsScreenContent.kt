@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.hikari.i18n.MR
+import app.hikari.i18n.StringResource
 import app.hikari.icons.materialsymbols.MaterialSymbols
 import app.hikari.icons.materialsymbols.rounded.CollectionsBookmark
 import app.hikari.icons.materialsymbols.rounded.LocalLibrary
@@ -26,6 +27,7 @@ import app.hikari.presentation.more.stats.components.StatsItem
 import app.hikari.presentation.more.stats.components.StatsOverviewItem
 import app.hikari.presentation.more.stats.data.StatsData
 import app.hikari.presentation.util.toDurationString
+import app.hikari.source.model.SManga
 import java.util.Locale
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
@@ -49,10 +51,28 @@ fun StatsScreenContent(
             ChapterStats(state.chapters)
         }
         item {
+            BookmarksAndNotesStats(state.bookmarksAndNotes)
+        }
+        item {
             TrackerStats(state.trackers)
         }
         item {
             ActivityStatsSection(state.activity)
+        }
+        if (state.breakdown.statuses.isNotEmpty()) {
+            item {
+                val statusItems = state.breakdown.statuses.map { item ->
+                    StatsData.BreakdownItem(
+                        label = stringResource(statusLabelRes(item.status)),
+                        count = item.count,
+                        fraction = item.fraction,
+                    )
+                }
+                BreakdownStatsSection(
+                    titleRes = MR.strings.status,
+                    items = statusItems,
+                )
+            }
         }
         if (state.breakdown.topSources.isNotEmpty()) {
             item {
@@ -149,6 +169,38 @@ private fun LazyItemScope.ChapterStats(
             )
         }
     }
+}
+
+@Composable
+private fun LazyItemScope.BookmarksAndNotesStats(
+    data: StatsData.BookmarksAndNotes,
+) {
+    SectionCard(MR.strings.label_bookmarks_and_notes) {
+        Row {
+            StatsItem(
+                data.bookmarkedChaptersCount.toString(),
+                stringResource(MR.strings.bookmarks_filter_bookmarks),
+            )
+            StatsItem(
+                data.chapterNotesCount.toString(),
+                stringResource(MR.strings.bookmarks_filter_chapter_notes),
+            )
+            StatsItem(
+                data.seriesNotesCount.toString(),
+                stringResource(MR.strings.bookmarks_filter_manga_notes),
+            )
+        }
+    }
+}
+
+private fun statusLabelRes(status: Long): StringResource = when (status.toInt()) {
+    SManga.ONGOING -> MR.strings.ongoing
+    SManga.COMPLETED -> MR.strings.completed
+    SManga.LICENSED -> MR.strings.licensed
+    SManga.PUBLISHING_FINISHED -> MR.strings.publishing_finished
+    SManga.CANCELLED -> MR.strings.cancelled
+    SManga.ON_HIATUS -> MR.strings.on_hiatus
+    else -> MR.strings.unknown
 }
 
 @Composable

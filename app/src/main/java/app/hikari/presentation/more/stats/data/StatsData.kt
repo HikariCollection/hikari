@@ -22,6 +22,12 @@ sealed interface StatsData {
         val downloadCount: Int,
     ) : StatsData
 
+    data class BookmarksAndNotes(
+        val bookmarkedChaptersCount: Int,
+        val chapterNotesCount: Int,
+        val seriesNotesCount: Int,
+    ) : StatsData
+
     data class Trackers(
         val trackedTitleCount: Int,
         val meanScore: Double,
@@ -47,8 +53,15 @@ sealed interface StatsData {
         val fraction: Float,
     )
 
+    data class StatusBreakdownItem(
+        val status: Long,
+        val count: Int,
+        val fraction: Float,
+    )
+
     data class Breakdown(
         val topSources: List<BreakdownItem>,
         val topGenres: List<BreakdownItem>,
+        val statuses: List<StatusBreakdownItem> = emptyList(),
     ) : StatsData
 }

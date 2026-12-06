@@ -1,7 +1,10 @@
 package app.hikari.ui.library
 
+import app.hikari.core.common.preference.TriState
 import app.hikari.domain.library.model.LibraryManga
 import app.hikari.domain.manga.model.Manga
+import app.hikari.domain.manga.model.applyFilter
+import app.hikari.source.model.SManga
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -15,9 +18,13 @@ class RandomMangaPickerTest {
         id: Long,
         totalChapters: Long = 10L,
         readCount: Long = 0L,
+        downloadCount: Int = 0,
+        isLocal: Boolean = false,
+        status: Long = 0L,
+        notes: String = "",
     ): LibraryItem {
         val libraryManga = LibraryManga(
-            manga = Manga.create().copy(id = id, title = "Manga $id"),
+            manga = Manga.create().copy(id = id, title = "Manga $id", status = status, notes = notes),
             categories = listOf(1L),
             totalChapters = totalChapters,
             readCount = readCount,
@@ -28,12 +35,12 @@ class RandomMangaPickerTest {
         )
         return LibraryItem(
             libraryManga = libraryManga,
-            downloadCount = 0,
+            downloadCount = downloadCount,
             unreadCount = libraryManga.unreadCount,
-            isLocal = false,
+            isLocal = isLocal,
             sourceName = "Source",
             sourceLanguage = "en",
-            badges = LibraryItem.Badges(0, libraryManga.unreadCount, false, "en"),
+            badges = LibraryItem.Badges(downloadCount, libraryManga.unreadCount, isLocal, "en"),
         )
     }
 
@@ -79,5 +86,61 @@ class RandomMangaPickerTest {
         repeat(20) {
             pickRandomCandidate(three, excludeMangaId = 2L, random = random)?.id shouldNotBe 2L
         }
+    }
+
+    @Test
+    fun `filterRandomCandidates applies downloaded, completed, and not-started filters`() {
+        val downloaded = item(id = 1L, downloadCount = 2)
+        val localCompleted = item(id = 2L, isLocal = true, status = SManga.COMPLETED.toLong(), readCount = 5L)
+        val startedOngoing = item(id = 3L, status = SManga.ONGOING.toLong(), readCount = 3L)
+
+        val allItems = listOf(downloaded, localCompleted, startedOngoing)
+
+        filterRandomCandidates(
+            allItems,
+            RandomMangaFilter(downloadedOnly = true),
+        ).map { it.id } shouldContainExactly listOf(1L, 2L)
+        filterRandomCandidates(
+            allItems,
+            RandomMangaFilter(completedOnly = true),
+        ).map { it.id } shouldContainExactly listOf(2L)
+        filterRandomCandidates(
+            allItems,
+            RandomMangaFilter(notStartedOnly = true),
+        ).map { it.id } shouldContainExactly listOf(1L)
+    }
+
+    @Test
+    fun `startedOnly and notStartedOnly toggles are mutually exclusive`() {
+        val started = RandomMangaFilter().toggleStartedOnly()
+        started.startedOnly shouldBe true
+        started.notStartedOnly shouldBe false
+
+        val notStarted = started.toggleNotStartedOnly()
+        notStarted.startedOnly shouldBe false
+        notStarted.notStartedOnly shouldBe true
+
+        val backToStarted = notStarted.toggleStartedOnly()
+        backToStarted.startedOnly shouldBe true
+        backToStarted.notStartedOnly shouldBe false
+    }
+
+    @Test
+    fun `LibraryManga hasNotes filters blank, whitespace, and non-blank notes`() {
+        val emptyNotes = item(id = 1L, notes = "").libraryManga
+        val blankNotes = item(id = 2L, notes = "   ").libraryManga
+        val withNotes = item(id = 3L, notes = "Check spin-off").libraryManga
+
+        emptyNotes.hasNotes shouldBe false
+        blankNotes.hasNotes shouldBe false
+        withNotes.hasNotes shouldBe true
+
+        val items = listOf(emptyNotes, blankNotes, withNotes)
+        items.filter { applyFilter(TriState.DISABLED) { it.hasNotes } }.map { it.id } shouldContainExactly
+            listOf(1L, 2L, 3L)
+        items.filter { applyFilter(TriState.ENABLED_IS) { it.hasNotes } }.map { it.id } shouldContainExactly
+            listOf(3L)
+        items.filter { applyFilter(TriState.ENABLED_NOT) { it.hasNotes } }.map { it.id } shouldContainExactly
+            listOf(1L, 2L)
     }
 }

@@ -71,6 +71,8 @@ data object HistoryTab : Tab {
             state = state,
             snackbarHostState = snackbarHostState,
             onSearchQueryChange = viewModel::updateSearchQuery,
+            onSelectDateFilter = viewModel::selectDateFilter,
+            onToggleLibraryOnly = viewModel::toggleLibraryOnly,
             onClickCover = { navigator.push(MangaScreen(it)) },
             onClickResume = viewModel::getNextChapterForManga,
             onDialogChange = viewModel::setDialog,

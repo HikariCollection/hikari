@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Download Queue live search, failed download indicators and recovery actions (per-item **Retry**, plus **Retry failed** and **Clear failed** in the overflow menu), and a confirmation dialog before **Cancel all**.
+- Live search (`SearchToolbar`) and single-selection chapter bookmark note editing on the Updates screen.
+- History date-range (`All`, `Today`, `7 days`, `30 days`) and `In library` filter chips below the History toolbar.
+- Manga chapter list quick-scroll action in `ChapterHeader` (jumps to the next unread chapter or falls back to the last read chapter) and a **Chapter notes** tri-state filter persisted with chapter settings.
+- Library **Notes** tri-state filter in the Library filter sheet, plus **Not started**, **Downloaded**, and **Completed** filter chips in the Random Manga Picker.
+- Expanded Statistics with a **Bookmarks & notes** summary card, a **Status** breakdown card, and **7-day / 30-day** reading totals with daily average pace in **Reading activity**.
 - In-reader series notes via the Reader top bar overflow menu (`Notes`), plus chapter bookmark note editing directly from the in-reader chapter list while keeping filters and scroll position intact.
 - In-reader chapter list in Pager and Webtoon modes. Open it from the bottom bar to find the current chapter, search, filter by unread or bookmarked, optionally show skipped chapters, and toggle bookmarks. The list shows reading progress, bookmark notes, and download status. Jumping to an unread chapter resumes saved progress; jumping to a read chapter starts at page one.
 

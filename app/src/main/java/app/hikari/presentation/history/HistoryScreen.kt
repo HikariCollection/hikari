@@ -1,10 +1,17 @@
 package app.hikari.presentation.history
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,6 +35,7 @@ import app.hikari.presentation.components.relativeDateText
 import app.hikari.presentation.core.components.FastScrollLazyColumn
 import app.hikari.presentation.core.components.ListGroupHeader
 import app.hikari.presentation.core.components.material.Scaffold
+import app.hikari.presentation.core.components.material.padding
 import app.hikari.presentation.core.i18n.stringResource
 import app.hikari.presentation.core.screens.EmptyScreen
 import app.hikari.presentation.core.screens.LoadingScreen
@@ -35,6 +43,8 @@ import app.hikari.presentation.core.util.collectAsState
 import app.hikari.presentation.history.components.HistoryItem
 import app.hikari.presentation.theme.HikariPreviewTheme
 import app.hikari.presentation.util.rememberIs24HourSystem
+import app.hikari.ui.history.HistoryDateFilter
+import app.hikari.ui.history.HistoryFilter
 import app.hikari.ui.history.HistoryViewModel
 import kotlinx.datetime.LocalDate
 
@@ -43,6 +53,8 @@ fun HistoryScreen(
     state: HistoryViewModel.State,
     snackbarHostState: SnackbarHostState,
     onSearchQueryChange: (String?) -> Unit,
+    onSelectDateFilter: (HistoryDateFilter) -> Unit,
+    onToggleLibraryOnly: () -> Unit,
     onClickCover: (mangaId: Long) -> Unit,
     onClickResume: (mangaId: Long, chapterId: Long) -> Unit,
     onClickFavorite: (mangaId: Long) -> Unit,
@@ -50,32 +62,43 @@ fun HistoryScreen(
 ) {
     Scaffold(
         topBar = { scrollBehavior ->
-            SearchToolbar(
-                titleContent = { AppBarTitle(stringResource(MR.strings.history)) },
-                searchQuery = state.searchQuery,
-                onChangeSearchQuery = onSearchQueryChange,
-                actions = {
-                    AppBarActions(
-                        listOf(
-                            AppBar.Action(
-                                title = stringResource(MR.strings.action_export_history),
-                                icon = MaterialSymbols.Rounded.Share,
-                                onClick = {
-                                    onDialogChange(HistoryViewModel.Dialog.Export)
-                                },
+            Column {
+                SearchToolbar(
+                    titleContent = { AppBarTitle(stringResource(MR.strings.history)) },
+                    searchQuery = state.searchQuery,
+                    onChangeSearchQuery = onSearchQueryChange,
+                    actions = {
+                        AppBarActions(
+                            listOf(
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.action_export_history),
+                                    icon = MaterialSymbols.Rounded.Share,
+                                    onClick = {
+                                        onDialogChange(HistoryViewModel.Dialog.Export)
+                                    },
+                                ),
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.pref_clear_history),
+                                    icon = MaterialSymbols.Rounded.DeleteSweep,
+                                    onClick = {
+                                        onDialogChange(HistoryViewModel.Dialog.DeleteAll)
+                                    },
+                                ),
                             ),
-                            AppBar.Action(
-                                title = stringResource(MR.strings.pref_clear_history),
-                                icon = MaterialSymbols.Rounded.DeleteSweep,
-                                onClick = {
-                                    onDialogChange(HistoryViewModel.Dialog.DeleteAll)
-                                },
-                            ),
-                        ),
+                        )
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+
+                if (state.showFilters) {
+                    HistoryFilterChipsRow(
+                        filter = state.filter,
+                        onSelectDateFilter = onSelectDateFilter,
+                        onToggleLibraryOnly = onToggleLibraryOnly,
                     )
-                },
-                scrollBehavior = scrollBehavior,
-            )
+                    HorizontalDivider()
+                }
+            }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { contentPadding ->
@@ -83,7 +106,7 @@ fun HistoryScreen(
             if (it == null) {
                 LoadingScreen(Modifier.padding(contentPadding))
             } else if (it.isEmpty()) {
-                val msg = if (!state.searchQuery.isNullOrEmpty()) {
+                val msg = if (!state.searchQuery.isNullOrEmpty() || state.filter.isActive) {
                     MR.strings.no_results_found
                 } else {
                     MR.strings.information_no_recent_manga
@@ -160,6 +183,54 @@ private fun HistoryScreenContent(
     }
 }
 
+@Composable
+private fun HistoryFilterChipsRow(
+    filter: HistoryFilter,
+    onSelectDateFilter: (HistoryDateFilter) -> Unit,
+    onToggleLibraryOnly: () -> Unit,
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = MaterialTheme.padding.small),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+    ) {
+        item {
+            FilterChip(
+                selected = filter.dateFilter == HistoryDateFilter.ALL,
+                onClick = { onSelectDateFilter(HistoryDateFilter.ALL) },
+                label = { Text(text = stringResource(MR.strings.all)) },
+            )
+        }
+        item {
+            FilterChip(
+                selected = filter.dateFilter == HistoryDateFilter.TODAY,
+                onClick = { onSelectDateFilter(HistoryDateFilter.TODAY) },
+                label = { Text(text = stringResource(MR.strings.relative_time_today)) },
+            )
+        }
+        item {
+            FilterChip(
+                selected = filter.dateFilter == HistoryDateFilter.LAST_7_DAYS,
+                onClick = { onSelectDateFilter(HistoryDateFilter.LAST_7_DAYS) },
+                label = { Text(text = stringResource(MR.strings.label_last_7_days)) },
+            )
+        }
+        item {
+            FilterChip(
+                selected = filter.dateFilter == HistoryDateFilter.LAST_30_DAYS,
+                onClick = { onSelectDateFilter(HistoryDateFilter.LAST_30_DAYS) },
+                label = { Text(text = stringResource(MR.strings.label_last_30_days)) },
+            )
+        }
+        item {
+            FilterChip(
+                selected = filter.libraryOnly,
+                onClick = onToggleLibraryOnly,
+                label = { Text(text = stringResource(MR.strings.in_library)) },
+            )
+        }
+    }
+}
+
 sealed interface HistoryUiModel {
     data class Header(val date: LocalDate) : HistoryUiModel
     data class Item(val item: HistoryWithRelations) : HistoryUiModel
@@ -176,6 +247,8 @@ internal fun HistoryScreenPreviews(
             state = historyState,
             snackbarHostState = SnackbarHostState(),
             onSearchQueryChange = {},
+            onSelectDateFilter = {},
+            onToggleLibraryOnly = {},
             onClickCover = {},
             onClickResume = { _, _ -> run {} },
             onDialogChange = {},

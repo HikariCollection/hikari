@@ -259,6 +259,25 @@ class DownloadManager(
         downloader.dequeue(downloads.map { it.chapter })
     }
 
+    suspend fun retryDownloads(downloads: List<Download>) {
+        if (downloads.isEmpty()) return
+        if (downloader.retryDownloads(downloads.mapTo(HashSet()) { it.chapter.id })) {
+            startDownloads()
+        }
+    }
+
+    suspend fun retryFailedDownloads() {
+        val failed = queueState.value.filter { it.status == Download.State.ERROR }
+        retryDownloads(failed)
+    }
+
+    suspend fun clearFailedDownloads() {
+        val failed = queueState.value.filter { it.status == Download.State.ERROR }
+        if (failed.isNotEmpty()) {
+            cancelQueuedDownloads(failed)
+        }
+    }
+
     /**
      * Deletes the directories of a list of downloaded chapters.
      *

@@ -12,6 +12,7 @@ sealed interface StatsScreenState {
         val overview: StatsData.Overview,
         val titles: StatsData.Titles,
         val chapters: StatsData.Chapters,
+        val bookmarksAndNotes: StatsData.BookmarksAndNotes,
         val trackers: StatsData.Trackers,
         val activity: StatsData.Activity,
         val breakdown: StatsData.Breakdown,

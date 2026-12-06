@@ -115,6 +115,9 @@ class Downloader(
     @Volatile
     var isPaused: Boolean = false
 
+    @Volatile
+    private var preserveErrorsOnNextStart: Boolean = false
+
     internal val initJob: Job = scope.launch(Dispatchers.Main, CoroutineStart.UNDISPATCHED) {
         addAllToQueue(withContext(Dispatchers.IO) { store.restore() })
     }
@@ -155,17 +158,49 @@ class Downloader(
      */
     suspend fun clearQueue() = lock.withLock {
         cancelDownloaderJob()
+        preserveErrorsOnNextStart = false
 
         internalClearQueue()
         notifier.dismissProgress()
     }
 
-    private fun startLocked(): Boolean {
+    suspend fun retryDownloads(chapterIds: Set<Long>): Boolean = lock.withLock {
+        if (chapterIds.isEmpty()) return@withLock false
+        val targets = queueState.value.filter {
+            it.chapter.id in chapterIds && it.status == Download.State.ERROR
+        }
+        if (targets.isEmpty()) return@withLock false
+
+        val wasRunning = isRunning
+        if (wasRunning) pauseLocked()
+
+        targets.forEach { download ->
+            download.status = Download.State.QUEUE
+            download.pages?.forEach { page ->
+                if (page.status is Page.State.Error) {
+                    page.status = Page.State.Queue
+                }
+            }
+        }
+
+        if (wasRunning) {
+            startLocked(resetErrors = false)
+            false
+        } else {
+            preserveErrorsOnNextStart = true
+            true
+        }
+    }
+
+    private fun startLocked(resetErrors: Boolean = !preserveErrorsOnNextStart): Boolean {
+        preserveErrorsOnNextStart = false
         if (isRunning || queueState.value.isEmpty()) {
             return false
         }
 
-        val pending = queueState.value.filter { it.status != Download.State.DOWNLOADED }
+        val pending = queueState.value.filter {
+            it.status != Download.State.DOWNLOADED && (resetErrors || it.status != Download.State.ERROR)
+        }
         pending.forEach { if (it.status != Download.State.QUEUE) it.status = Download.State.QUEUE }
 
         isPaused = false
@@ -177,6 +212,7 @@ class Downloader(
 
     private fun stopLocked(reason: String? = null) {
         cancelDownloaderJob()
+        preserveErrorsOnNextStart = false
         queueState.value
             .filter { it.status == Download.State.DOWNLOADING }
             .forEach { it.status = Download.State.ERROR }
@@ -757,7 +793,11 @@ class Downloader(
     private fun removeFromQueue(download: Download) {
         _queueState.update {
             store.remove(download)
-            if (download.status == Download.State.DOWNLOADING || download.status == Download.State.QUEUE) {
+            if (
+                download.status == Download.State.DOWNLOADING ||
+                download.status == Download.State.QUEUE ||
+                download.status == Download.State.ERROR
+            ) {
                 download.status = Download.State.NOT_DOWNLOADED
             }
             it - download
@@ -769,7 +809,11 @@ class Downloader(
             val downloads = queue.filter { predicate(it) }
             store.removeAll(downloads)
             downloads.forEach { download ->
-                if (download.status == Download.State.DOWNLOADING || download.status == Download.State.QUEUE) {
+                if (
+                    download.status == Download.State.DOWNLOADING ||
+                    download.status == Download.State.QUEUE ||
+                    download.status == Download.State.ERROR
+                ) {
                     download.status = Download.State.NOT_DOWNLOADED
                 }
             }
@@ -789,7 +833,11 @@ class Downloader(
     private fun internalClearQueue() {
         _queueState.update {
             it.forEach { download ->
-                if (download.status == Download.State.DOWNLOADING || download.status == Download.State.QUEUE) {
+                if (
+                    download.status == Download.State.DOWNLOADING ||
+                    download.status == Download.State.QUEUE ||
+                    download.status == Download.State.ERROR
+                ) {
                     download.status = Download.State.NOT_DOWNLOADED
                 }
             }
@@ -809,7 +857,11 @@ class Downloader(
             val kept = downloads.mapTo(HashSet()) { it.chapter.id }
             queue.forEach { download ->
                 if (download.chapter.id !in kept &&
-                    (download.status == Download.State.DOWNLOADING || download.status == Download.State.QUEUE)
+                    (
+                        download.status == Download.State.DOWNLOADING ||
+                            download.status == Download.State.QUEUE ||
+                            download.status == Download.State.ERROR
+                        )
                 ) {
                     download.status = Download.State.NOT_DOWNLOADED
                 }

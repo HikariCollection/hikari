@@ -94,6 +94,11 @@ class LibraryPreferences(
         TriState.DISABLED,
     )
 
+    val filterNotes: Preference<TriState> = preferenceStore.getEnum(
+        "pref_filter_library_notes_v2",
+        TriState.DISABLED,
+    )
+
     fun filterTracking(id: Int): Preference<TriState> = preferenceStore.getEnum(
         "pref_filter_library_tracked_${id}_v2",
         TriState.DISABLED,
@@ -160,6 +165,11 @@ class LibraryPreferences(
         Manga.SHOW_ALL,
     )
 
+    val filterChapterByNoted: Preference<Long> = preferenceStore.getLong(
+        "default_chapter_filter_by_noted",
+        Manga.SHOW_ALL,
+    )
+
     // and upload date
     val sortChapterBySourceOrNumber: Preference<Long> = preferenceStore.getLong(
         "default_chapter_sort_by_source_or_number",
@@ -180,6 +190,7 @@ class LibraryPreferences(
         filterChapterByRead.set(manga.unreadFilterRaw)
         filterChapterByDownloaded.set(manga.downloadedFilterRaw)
         filterChapterByBookmarked.set(manga.bookmarkedFilterRaw)
+        filterChapterByNoted.set(manga.notedFilterRaw)
         sortChapterBySourceOrNumber.set(manga.sorting)
         displayChapterByNameOrNumber.set(manga.displayMode)
         sortChapterByAscendingOrDescending.set(

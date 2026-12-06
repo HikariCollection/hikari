@@ -42,6 +42,7 @@
 
     <!-- Shared labels -->
     <string name="label_started">Started</string>
+    <string name="label_not_started">Not started</string>
     <string name="label_local">Local</string>
     <string name="label_downloaded">Downloaded</string>
 
@@ -83,6 +84,7 @@
     <string name="action_remove_bookmark_note">Remove note</string>
     <string name="bookmark_note_hint">Add a note for this bookmark…</string>
     <string name="action_search_chapters">Search chapters…</string>
+    <string name="action_scroll_to_chapter">Scroll to current chapter</string>
     <string name="reader_chapter_list_show_skipped">Show skipped</string>
     <string name="reader_chapter_list_current">Current chapter</string>
     <string name="reader_chapter_list_load_error">Failed to load chapter</string>
@@ -935,6 +937,7 @@
     <string name="label_days_count">%1$d d</string>
     <string name="label_last_7_days">7 days</string>
     <string name="label_last_30_days">30 days</string>
+    <string name="label_daily_average">Daily average</string>
     <string name="label_no_reading_activity">No reading activity in this period</string>
     <string name="label_top_sources_section">Top sources</string>
     <string name="label_top_genres_section">Top genres</string>
@@ -1074,6 +1077,9 @@
     <string name="migrationListScreen_migrateDialog_cancelLabel">Cancel</string>
     <string name="migrationListScreen_progressDialog_cancelLabel">Cancel</string>
     <string name="migrationListScreen_matchWithoutChapterToast">No chapters found, this entry cannot be used for migration</string>
+    <string name="download_queue_status_failed">Failed</string>
+    <string name="action_retry_failed_downloads">Retry failed</string>
+    <string name="action_clear_failed_downloads">Clear failed</string>
 
 
 </resources>

@@ -56,6 +56,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import java.io.File
 import kotlin.time.Clock
@@ -89,10 +91,11 @@ class HistoryViewModel(
     val events: Flow<Event> = _events.receiveAsFlow()
 
     private val searchQuery = MutableStateFlow<String?>(null)
+    private val filter = MutableStateFlow(HistoryFilter())
 
     private val dialog = MutableStateFlow<Dialog?>(null)
 
-    private val history = searchQuery
+    private val rawHistory = searchQuery
         .flatMapLatest { query ->
             getHistory.subscribe(query ?: "")
                 .distinctUntilChanged()
@@ -100,17 +103,31 @@ class HistoryViewModel(
                     logcat(LogPriority.ERROR, error)
                     _events.send(Event.InternalError)
                 }
-                .map { it.toHistoryUiModels() }
-                .flowOn(Dispatchers.Default)
         }
+        .stateIn(viewModelScope + subscriberGate, SharingStarted.Eagerly, emptyList())
+
+    private val history = combine(rawHistory, filter) { items, currentFilter ->
+        val timeZone = TimeZone.currentSystemDefault()
+        val today = Clock.System.now().toLocalDateTime(timeZone).date
+        filterHistoryEntries(items, currentFilter, today, timeZone).toHistoryUiModels()
+    }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope + subscriberGate, SharingStarted.Eagerly, emptyList())
 
     val state: StateFlow<State> = combine(
         searchQuery,
+        rawHistory,
         history,
+        filter,
         dialog,
-    ) { searchQuery, history, dialog ->
-        State(searchQuery = searchQuery, list = history, dialog = dialog)
+    ) { searchQuery, rawItems, history, currentFilter, dialog ->
+        State(
+            searchQuery = searchQuery,
+            filter = currentFilter,
+            showFilters = rawItems.isNotEmpty() || currentFilter.isActive || !searchQuery.isNullOrEmpty(),
+            list = history,
+            dialog = dialog,
+        )
     }
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
 
@@ -164,6 +181,14 @@ class HistoryViewModel(
 
     fun updateSearchQuery(query: String?) {
         searchQuery.update { query }
+    }
+
+    fun selectDateFilter(dateFilter: HistoryDateFilter) {
+        filter.update { it.copy(dateFilter = dateFilter) }
+    }
+
+    fun toggleLibraryOnly() {
+        filter.update { it.copy(libraryOnly = !it.libraryOnly) }
     }
 
     fun setDialog(dialog: Dialog?) {
@@ -297,6 +322,8 @@ class HistoryViewModel(
     @Immutable
     data class State(
         val searchQuery: String? = null,
+        val filter: HistoryFilter = HistoryFilter(),
+        val showFilters: Boolean = false,
         val list: List<HistoryUiModel>? = null,
         val dialog: Dialog? = null,
     )

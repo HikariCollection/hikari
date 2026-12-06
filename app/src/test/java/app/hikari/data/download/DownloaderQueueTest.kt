@@ -10,6 +10,7 @@ import app.hikari.domain.download.service.DownloadPreferences
 import app.hikari.domain.manga.model.Manga
 import app.hikari.domain.source.service.SourceManager
 import app.hikari.domain.track.interactor.GetTracks
+import app.hikari.source.model.Page
 import app.hikari.source.online.HttpSource
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -170,5 +171,66 @@ class DownloaderQueueTest {
         downloader.isPaused shouldBe false // stopLocked resets isPaused after onPaused
         dl1.status shouldBe Download.State.QUEUE
         coVerify { notifier.onPaused() }
+    }
+
+    @Test
+    fun `retryDownloads resets only targeted error downloads and keeps unrelated errors`() = testScope.runTest {
+        val source = mockk<HttpSource>(relaxed = true)
+        val manga = testManga()
+        val failedPage = Page(0, url = "/p0").apply { status = Page.State.Error(IllegalStateException("boom")) }
+        val dl1 = Download(source, manga, testChapter(101L)).apply {
+            pages = listOf(failedPage)
+        }
+        val dl2 = Download(source, manga, testChapter(102L))
+
+        val downloader = createDownloader(listOf(dl1, dl2))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        dl1.status = Download.State.ERROR
+        dl2.status = Download.State.ERROR
+
+        val shouldStart = downloader.retryDownloads(setOf(101L))
+        shouldStart shouldBe true
+        dl1.status shouldBe Download.State.QUEUE
+        failedPage.status shouldBe Page.State.Queue
+        dl2.status shouldBe Download.State.ERROR
+
+        // Starting the worker after retryDownloads must not overwrite unrelated dl2 ERROR state
+        downloader.start()
+        dl1.status shouldBe Download.State.QUEUE
+        dl2.status shouldBe Download.State.ERROR
+        downloader.clearQueue()
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `retryDownloads returns false when no targeted downloads are in error`() = testScope.runTest {
+        val source = mockk<HttpSource>()
+        val manga = testManga()
+        val dl1 = Download(source, manga, testChapter(101L))
+
+        val downloader = createDownloader(listOf(dl1))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        downloader.retryDownloads(setOf(101L)) shouldBe false
+        downloader.retryDownloads(setOf(999L)) shouldBe false
+    }
+
+    @Test
+    fun `dequeue resets error downloads to not downloaded`() = testScope.runTest {
+        val source = mockk<HttpSource>()
+        val manga = testManga()
+        val chap1 = testChapter(101L)
+        val dl1 = Download(source, manga, chap1)
+
+        val downloader = createDownloader(listOf(dl1))
+        testDispatcher.scheduler.advanceUntilIdle()
+        dl1.status = Download.State.ERROR
+
+        downloader.dequeue(listOf(chap1))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        downloader.queueState.value.shouldBeEmpty()
+        dl1.status shouldBe Download.State.NOT_DOWNLOADED
     }
 }

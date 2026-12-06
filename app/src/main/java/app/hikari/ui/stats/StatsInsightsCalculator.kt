@@ -1,8 +1,12 @@
 package app.hikari.ui.stats
 
+import app.hikari.domain.chapter.model.BookmarkedChapterEntry
+import app.hikari.domain.chapter.model.bookmarkNote
 import app.hikari.domain.history.model.ReadActivityEntry
 import app.hikari.domain.library.model.LibraryManga
+import app.hikari.domain.manga.model.Manga
 import app.hikari.presentation.more.stats.data.StatsData
+import app.hikari.source.model.SManga
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -95,10 +99,51 @@ object StatsInsightsCalculator {
             .sortedWith(compareByDescending<StatsData.BreakdownItem> { it.count }.thenBy { it.label })
             .take(maxItems)
 
+        val statusCounts = libraryManga
+            .groupingBy { normalizeMangaStatus(it.manga.status) }
+            .eachCount()
+            .entries
+            .map { (status, count) ->
+                StatsData.StatusBreakdownItem(
+                    status = status,
+                    count = count,
+                    fraction = count / total,
+                )
+            }
+            .sortedWith(compareByDescending<StatsData.StatusBreakdownItem> { it.count }.thenBy { it.status })
+
         return StatsData.Breakdown(
             topSources = sourceCounts,
             topGenres = topGenres,
+            statuses = statusCounts,
         )
+    }
+
+    fun computeBookmarksAndNotes(
+        mangaWithBookmarksOrNotes: List<Manga>,
+        chapters: List<BookmarkedChapterEntry>,
+    ): StatsData.BookmarksAndNotes {
+        return StatsData.BookmarksAndNotes(
+            bookmarkedChaptersCount = chapters.count { it.chapter.bookmark },
+            chapterNotesCount = chapters.count { !it.chapter.bookmarkNote.isNullOrBlank() },
+            seriesNotesCount = mangaWithBookmarksOrNotes
+                .asSequence()
+                .distinctBy { it.id }
+                .count { it.notes.isNotBlank() },
+        )
+    }
+
+    internal fun normalizeMangaStatus(status: Long): Long {
+        return when (status.toInt()) {
+            SManga.ONGOING,
+            SManga.COMPLETED,
+            SManga.LICENSED,
+            SManga.PUBLISHING_FINISHED,
+            SManga.CANCELLED,
+            SManga.ON_HIATUS,
+            -> status
+            else -> SManga.UNKNOWN.toLong()
+        }
     }
 
     private fun computeCurrentStreak(activeDates: Set<LocalDate>, today: LocalDate): Int {

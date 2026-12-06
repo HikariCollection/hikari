@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import app.hikari.core.util.fastCountNot
 import app.hikari.data.download.DownloadManager
 import app.hikari.data.track.TrackerManager
+import app.hikari.domain.chapter.repository.ChapterRepository
 import app.hikari.domain.history.interactor.GetReadActivity
 import app.hikari.domain.history.interactor.GetTotalReadDuration
 import app.hikari.domain.library.model.LibraryManga
@@ -15,6 +16,7 @@ import app.hikari.domain.library.service.LibraryPreferences.Companion.MANGA_HAS_
 import app.hikari.domain.library.service.LibraryPreferences.Companion.MANGA_NON_COMPLETED
 import app.hikari.domain.library.service.LibraryPreferences.Companion.MANGA_NON_READ
 import app.hikari.domain.manga.interactor.GetLibraryManga
+import app.hikari.domain.manga.repository.MangaRepository
 import app.hikari.domain.source.service.SourceManager
 import app.hikari.domain.track.interactor.GetTracksPerManga
 import app.hikari.domain.track.model.Track
@@ -30,6 +32,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -41,6 +44,8 @@ import kotlin.time.Clock
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class StatsViewModel(
     private val downloadManager: DownloadManager,
+    private val chapterRepository: ChapterRepository,
+    private val mangaRepository: MangaRepository,
     private val getLibraryManga: GetLibraryManga,
     private val getReadActivity: GetReadActivity,
     private val getTotalReadDuration: GetTotalReadDuration,
@@ -86,6 +91,11 @@ class StatsViewModel(
                 downloadCount = downloadManager.getDownloadCount(),
             )
 
+            val bookmarksAndNotesStatData = StatsInsightsCalculator.computeBookmarksAndNotes(
+                mangaWithBookmarksOrNotes = mangaRepository.getMangaWithBookmarksOrNotesAsFlow().first(),
+                chapters = chapterRepository.getBookmarkedAndNotedChaptersAsFlow().first(),
+            )
+
             val trackersStatData = StatsData.Trackers(
                 trackedTitleCount = mangaTrackMap.count { it.value.isNotEmpty() },
                 meanScore = meanScore,
@@ -115,6 +125,7 @@ class StatsViewModel(
                     overview = overviewStatData,
                     titles = titlesStatData,
                     chapters = chaptersStatData,
+                    bookmarksAndNotes = bookmarksAndNotesStatData,
                     trackers = trackersStatData,
                     activity = activityStatData,
                     breakdown = breakdownStatData,

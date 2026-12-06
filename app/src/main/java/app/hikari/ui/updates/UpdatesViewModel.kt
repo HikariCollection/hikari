@@ -21,8 +21,10 @@ import app.hikari.data.download.DownloadManager
 import app.hikari.data.download.model.Download
 import app.hikari.data.library.LibraryUpdateWorker
 import app.hikari.domain.chapter.interactor.GetChapter
+import app.hikari.domain.chapter.interactor.SetChapterBookmarkMemo
 import app.hikari.domain.chapter.interactor.SetReadStatus
 import app.hikari.domain.chapter.interactor.UpdateChapter
+import app.hikari.domain.chapter.model.Chapter
 import app.hikari.domain.chapter.model.ChapterUpdate
 import app.hikari.domain.library.service.LibraryPreferences
 import app.hikari.domain.manga.interactor.GetManga
@@ -75,6 +77,7 @@ class UpdatesViewModel(
     private val downloadManager: DownloadManager,
     private val downloadCache: DownloadCache,
     private val updateChapter: UpdateChapter,
+    private val setChapterBookmarkMemo: SetChapterBookmarkMemo,
     private val setReadStatus: SetReadStatus,
     private val getUpdates: GetUpdates,
     private val getManga: GetManga,
@@ -97,6 +100,7 @@ class UpdatesViewModel(
     private val selectedChapterIds = MutableStateFlow(emptySet<Long>())
 
     private val dialog = MutableStateFlow<Dialog?>(null)
+    private val searchQuery = MutableStateFlow<String?>(null)
 
     private val downloadStates = MutableStateFlow(emptyMap<Long, Download.State>())
 
@@ -194,22 +198,25 @@ class UpdatesViewModel(
         selectedChapterIds,
         queuedDownloadStates.pausedWhileUnsubscribed(),
         dialog,
-        hasActiveFilters,
-    ) { items, selectedIds, downloads, dialog, hasActiveFilters ->
+        combine(hasActiveFilters, searchQuery, ::Pair),
+    ) { items, selectedIds, downloads, dialog, (hasActiveFilters, query) ->
         State(
             isLoading = items == null,
             hasActiveFilters = hasActiveFilters,
-            items = items.orEmpty().map { item ->
-                val downloadState = downloads[item.update.chapterId]
-                item.copy(
-                    selected = item.update.chapterId in selectedIds,
-                    downloadStateProvider = if (downloadState != null) {
-                        { downloadState }
-                    } else {
-                        item.downloadStateProvider
-                    },
-                )
-            },
+            searchQuery = query,
+            items = items.orEmpty()
+                .filterBySearchQuery(query)
+                .map { item ->
+                    val downloadState = downloads[item.update.chapterId]
+                    item.copy(
+                        selected = item.update.chapterId in selectedIds,
+                        downloadStateProvider = if (downloadState != null) {
+                            { downloadState }
+                        } else {
+                            item.downloadStateProvider
+                        },
+                    )
+                },
             dialog = dialog,
         )
     }
@@ -326,6 +333,20 @@ class UpdatesViewModel(
                 .filterNot { it.update.bookmark == bookmark }
                 .map { ChapterUpdate(it.update.chapterId) { this.bookmark = bookmark } }
                 .let { updateChapter.awaitAll(it) }
+        }
+        toggleAllSelection(false)
+    }
+
+    fun showEditBookmarkNoteDialog(item: UpdatesItem) {
+        viewModelScope.launch {
+            val chapter = getChapter.await(item.update.chapterId) ?: return@launch
+            dialog.update { Dialog.EditBookmarkNote(chapter) }
+        }
+    }
+
+    fun updateChapterBookmarkNote(chapterId: Long, note: String?) {
+        viewModelScope.launch {
+            setChapterBookmarkMemo(chapterId, note)
         }
         toggleAllSelection(false)
     }
@@ -453,6 +474,12 @@ class UpdatesViewModel(
         this.dialog.update { dialog }
     }
 
+    fun updateSearchQuery(query: String?) {
+        searchQuery.update { query }
+        selectedPositions[0] = -1
+        selectedPositions[1] = -1
+    }
+
     fun resetNewUpdatesCount() {
         libraryPreferences.newUpdatesCount.set(0)
     }
@@ -499,6 +526,7 @@ class UpdatesViewModel(
     data class State(
         val isLoading: Boolean = true,
         val hasActiveFilters: Boolean = false,
+        val searchQuery: String? = null,
         val items: List<UpdatesItem> = listOf(),
         val dialog: Dialog? = null,
     ) {
@@ -522,6 +550,7 @@ class UpdatesViewModel(
 
     sealed interface Dialog {
         data class DeleteConfirmation(val toDelete: List<UpdatesItem>) : Dialog
+        data class EditBookmarkNote(val chapter: Chapter) : Dialog
         data object FilterSheet : Dialog
     }
 

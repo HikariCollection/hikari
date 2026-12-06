@@ -28,6 +28,8 @@ import app.hikari.icons.materialsymbols.rounded.Refresh
 import app.hikari.icons.materialsymbols.rounded.SelectAll
 import app.hikari.presentation.components.AppBar
 import app.hikari.presentation.components.AppBarActions
+import app.hikari.presentation.components.AppBarTitle
+import app.hikari.presentation.components.SearchToolbar
 import app.hikari.presentation.core.components.FastScrollLazyColumn
 import app.hikari.presentation.core.components.material.PullRefresh
 import app.hikari.presentation.core.components.material.Scaffold
@@ -55,15 +57,21 @@ fun UpdateScreen(
     onUpdateLibrary: suspend () -> Boolean,
     onDownloadChapter: (List<UpdatesItem>, ChapterDownloadAction) -> Unit,
     onMultiBookmarkClicked: (List<UpdatesItem>, bookmark: Boolean) -> Unit,
+    onEditBookmarkNote: (UpdatesItem) -> Unit,
     onMultiMarkAsReadClicked: (List<UpdatesItem>, read: Boolean) -> Unit,
     onMultiDeleteClicked: (List<UpdatesItem>) -> Unit,
     onUpdateSelected: (UpdatesItem, Boolean, Boolean) -> Unit,
     onOpenChapter: (UpdatesItem) -> Unit,
     onFilterClicked: () -> Unit,
+    onSearchQueryChange: (String?) -> Unit,
     hasActiveFilters: Boolean,
 ) {
-    BackHandler(enabled = state.selectionMode) {
-        onSelectAll(false)
+    BackHandler(enabled = state.selectionMode || state.searchQuery != null) {
+        if (state.selectionMode) {
+            onSelectAll(false)
+        } else {
+            onSearchQueryChange(null)
+        }
     }
 
     val scope = rememberCoroutineScope()
@@ -74,6 +82,8 @@ fun UpdateScreen(
                 onUpdateLibrary = { scope.launch { onUpdateLibrary() } },
                 onFilterClicked = { onFilterClicked() },
                 hasFilters = hasActiveFilters,
+                searchQuery = state.searchQuery,
+                onSearchQueryChange = onSearchQueryChange,
                 actionModeCounter = state.selected.size,
                 onSelectAll = { onSelectAll(true) },
                 onInvertSelection = { onInvertSelection() },
@@ -86,6 +96,7 @@ fun UpdateScreen(
                 selected = state.selected,
                 onDownloadChapter = onDownloadChapter,
                 onMultiBookmarkClicked = onMultiBookmarkClicked,
+                onEditBookmarkNote = onEditBookmarkNote,
                 onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
                 onMultiDeleteClicked = onMultiDeleteClicked,
             )
@@ -119,7 +130,7 @@ fun UpdateScreen(
                         ) {
                             UpdatesLastUpdatedHeader(lastUpdated = lastUpdated)
                             EmptyScreen(
-                                stringRes = if (hasActiveFilters) {
+                                stringRes = if (hasActiveFilters || !state.searchQuery.isNullOrBlank()) {
                                     MR.strings.error_no_match
                                 } else {
                                     MR.strings.information_no_recent
@@ -154,6 +165,8 @@ private fun UpdatesAppBar(
     onUpdateLibrary: () -> Unit,
     onFilterClicked: () -> Unit,
     hasFilters: Boolean,
+    searchQuery: String?,
+    onSearchQueryChange: (String?) -> Unit,
     // For action mode
     actionModeCounter: Int,
     onSelectAll: () -> Unit,
@@ -162,46 +175,56 @@ private fun UpdatesAppBar(
     scrollBehavior: TopAppBarScrollBehavior,
     modifier: Modifier = Modifier,
 ) {
-    AppBar(
-        modifier = modifier,
-        title = stringResource(MR.strings.label_recent_updates),
-        actions = {
-            AppBarActions(
-                listOf(
-                    AppBar.Action(
-                        title = stringResource(MR.strings.action_filter),
-                        icon = MaterialSymbols.Rounded.FilterList,
-                        iconTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current,
-                        onClick = onFilterClicked,
+    if (actionModeCounter > 0) {
+        AppBar(
+            modifier = modifier,
+            title = null,
+            actionModeCounter = actionModeCounter,
+            onCancelActionMode = onCancelActionMode,
+            actionModeActions = {
+                AppBarActions(
+                    listOf(
+                        AppBar.Action(
+                            title = stringResource(MR.strings.action_select_all),
+                            icon = MaterialSymbols.Rounded.SelectAll,
+                            onClick = onSelectAll,
+                        ),
+                        AppBar.Action(
+                            title = stringResource(MR.strings.action_select_inverse),
+                            icon = MaterialSymbols.Rounded.FlipToBack,
+                            onClick = onInvertSelection,
+                        ),
                     ),
-                    AppBar.Action(
-                        title = stringResource(MR.strings.action_update_library),
-                        icon = MaterialSymbols.Rounded.Refresh,
-                        onClick = onUpdateLibrary,
+                )
+            },
+            scrollBehavior = scrollBehavior,
+        )
+    } else {
+        SearchToolbar(
+            modifier = modifier,
+            titleContent = { AppBarTitle(stringResource(MR.strings.label_recent_updates)) },
+            searchQuery = searchQuery,
+            onChangeSearchQuery = onSearchQueryChange,
+            actions = {
+                AppBarActions(
+                    listOf(
+                        AppBar.Action(
+                            title = stringResource(MR.strings.action_filter),
+                            icon = MaterialSymbols.Rounded.FilterList,
+                            iconTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current,
+                            onClick = onFilterClicked,
+                        ),
+                        AppBar.Action(
+                            title = stringResource(MR.strings.action_update_library),
+                            icon = MaterialSymbols.Rounded.Refresh,
+                            onClick = onUpdateLibrary,
+                        ),
                     ),
-                ),
-            )
-        },
-        actionModeCounter = actionModeCounter,
-        onCancelActionMode = onCancelActionMode,
-        actionModeActions = {
-            AppBarActions(
-                listOf(
-                    AppBar.Action(
-                        title = stringResource(MR.strings.action_select_all),
-                        icon = MaterialSymbols.Rounded.SelectAll,
-                        onClick = onSelectAll,
-                    ),
-                    AppBar.Action(
-                        title = stringResource(MR.strings.action_select_inverse),
-                        icon = MaterialSymbols.Rounded.FlipToBack,
-                        onClick = onInvertSelection,
-                    ),
-                ),
-            )
-        },
-        scrollBehavior = scrollBehavior,
-    )
+                )
+            },
+            scrollBehavior = scrollBehavior,
+        )
+    }
 }
 
 @Composable
@@ -209,6 +232,7 @@ private fun UpdatesBottomBar(
     selected: List<UpdatesItem>,
     onDownloadChapter: (List<UpdatesItem>, ChapterDownloadAction) -> Unit,
     onMultiBookmarkClicked: (List<UpdatesItem>, bookmark: Boolean) -> Unit,
+    onEditBookmarkNote: (UpdatesItem) -> Unit,
     onMultiMarkAsReadClicked: (List<UpdatesItem>, read: Boolean) -> Unit,
     onMultiDeleteClicked: (List<UpdatesItem>) -> Unit,
 ) {
@@ -221,6 +245,9 @@ private fun UpdatesBottomBar(
         onRemoveBookmarkClicked = {
             onMultiBookmarkClicked.invoke(selected, false)
         }.takeIf { selected.fastAll { it.update.bookmark } },
+        onBookmarkNoteClicked = {
+            onEditBookmarkNote(selected[0])
+        }.takeIf { selected.size == 1 },
         onMarkAsReadClicked = {
             onMultiMarkAsReadClicked(selected, true)
         }.takeIf { selected.fastAny { !it.update.read } },

@@ -1,8 +1,13 @@
 package app.hikari.ui.stats
 
+import app.hikari.domain.chapter.model.BookmarkedChapterEntry
+import app.hikari.domain.chapter.model.Chapter
+import app.hikari.domain.chapter.model.withBookmarkNote
 import app.hikari.domain.history.model.ReadActivityEntry
 import app.hikari.domain.library.model.LibraryManga
 import app.hikari.domain.manga.model.Manga
+import app.hikari.presentation.more.stats.data.StatsData
+import app.hikari.source.model.SManga
 import app.hikari.source.model.UpdateStrategy
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -28,6 +33,7 @@ class StatsInsightsCalculatorTest {
         id: Long,
         source: Long,
         genres: List<String>? = null,
+        status: Long = 0L,
     ): LibraryManga {
         return LibraryManga(
             manga = Manga(
@@ -44,7 +50,7 @@ class StatsInsightsCalculatorTest {
                 author = null,
                 description = null,
                 genre = genres,
-                status = 0L,
+                status = status,
                 thumbnailUrl = null,
                 updateStrategy = UpdateStrategy.ALWAYS_UPDATE,
                 initialized = false,
@@ -163,5 +169,60 @@ class StatsInsightsCalculatorTest {
         assertEquals(2, breakdown.topGenres[1].count)
         assertEquals("Drama", breakdown.topGenres[2].label)
         assertEquals(1, breakdown.topGenres[2].count)
+    }
+
+    @Test
+    fun `computeBreakdown ranks non-zero statuses and normalizes unknown codes`() {
+        val library = listOf(
+            testLibraryManga(1L, source = 100L, status = SManga.COMPLETED.toLong()),
+            testLibraryManga(2L, source = 100L, status = SManga.ONGOING.toLong()),
+            testLibraryManga(3L, source = 100L, status = SManga.ONGOING.toLong()),
+            testLibraryManga(4L, source = 100L, status = 999L),
+        )
+
+        val breakdown = StatsInsightsCalculator.computeBreakdown(
+            libraryManga = library,
+            sourceNameResolver = { "Source" },
+        )
+
+        assertEquals(
+            listOf(
+                StatsData.StatusBreakdownItem(SManga.ONGOING.toLong(), 2, 0.5f),
+                StatsData.StatusBreakdownItem(SManga.UNKNOWN.toLong(), 1, 0.25f),
+                StatsData.StatusBreakdownItem(SManga.COMPLETED.toLong(), 1, 0.25f),
+            ),
+            breakdown.statuses,
+        )
+    }
+
+    @Test
+    fun `computeBookmarksAndNotes counts bookmarks, chapter notes, and distinct series notes`() {
+        val mangaBase = testLibraryManga(1L, source = 100L).manga
+        val mangaList = listOf(
+            mangaBase.copy(id = 1L, notes = "Read weekly"),
+            mangaBase.copy(id = 1L, notes = "Read weekly"),
+            mangaBase.copy(id = 2L, notes = "   "),
+        )
+        val chBase = Chapter.create()
+        val chapters = listOf(
+            BookmarkedChapterEntry(
+                chapter = chBase.copy(id = 10L, bookmark = true, memo = chBase.withBookmarkNote("Favorite arc")),
+                lastReadAt = null,
+            ),
+            BookmarkedChapterEntry(
+                chapter = chBase.copy(id = 11L, bookmark = true),
+                lastReadAt = null,
+            ),
+            BookmarkedChapterEntry(
+                chapter = chBase.copy(id = 12L, bookmark = false, memo = chBase.withBookmarkNote("Note only")),
+                lastReadAt = null,
+            ),
+        )
+
+        val result = StatsInsightsCalculator.computeBookmarksAndNotes(mangaList, chapters)
+
+        assertEquals(2, result.bookmarkedChaptersCount)
+        assertEquals(2, result.chapterNotesCount)
+        assertEquals(1, result.seriesNotesCount)
     }
 }

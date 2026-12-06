@@ -1,5 +1,6 @@
 package app.hikari.domain.chapter.model
 
+import app.hikari.core.common.preference.TriState
 import app.hikari.data.download.DownloadManager
 import app.hikari.domain.chapter.model.Chapter
 import app.hikari.domain.chapter.service.getChapterSort
@@ -18,9 +19,11 @@ fun List<Chapter>.applyFilters(manga: Manga, downloadManager: DownloadManager): 
     val unreadFilter = manga.unreadFilter
     val downloadedFilter = manga.downloadedFilter
     val bookmarkedFilter = manga.bookmarkedFilter
+    val notedFilter = manga.notedFilter
 
     return filter { chapter -> applyFilter(unreadFilter) { !chapter.read } }
         .filter { chapter -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
+        .filter { chapter -> applyFilter(notedFilter) { !chapter.bookmarkNote.isNullOrBlank() } }
         .filter { chapter ->
             applyFilter(downloadedFilter) {
                 val downloaded = downloadManager.isChapterDownloaded(
@@ -40,14 +43,21 @@ fun List<Chapter>.applyFilters(manga: Manga, downloadManager: DownloadManager): 
  * Applies the view filters to the list of chapters obtained from the database.
  * @return an observable of the list of chapters filtered and sorted.
  */
-fun List<ChapterList.Item>.applyFilters(manga: Manga): Sequence<ChapterList.Item> {
+fun List<ChapterList.Item>.applyFilters(manga: Manga): Sequence<ChapterList.Item> =
+    applyFilters(manga, manga.downloadedFilter)
+
+internal fun List<ChapterList.Item>.applyFilters(
+    manga: Manga,
+    downloadedFilter: TriState,
+): Sequence<ChapterList.Item> {
     val isLocalManga = manga.isLocal()
     val unreadFilter = manga.unreadFilter
-    val downloadedFilter = manga.downloadedFilter
     val bookmarkedFilter = manga.bookmarkedFilter
+    val notedFilter = manga.notedFilter
     return asSequence()
         .filter { (chapter) -> applyFilter(unreadFilter) { !chapter.read } }
         .filter { (chapter) -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
+        .filter { (chapter) -> applyFilter(notedFilter) { !chapter.bookmarkNote.isNullOrBlank() } }
         .filter { applyFilter(downloadedFilter) { it.isDownloaded || isLocalManga } }
         .sortedWith { (chapter1), (chapter2) -> getChapterSort(manga).invoke(chapter1, chapter2) }
 }

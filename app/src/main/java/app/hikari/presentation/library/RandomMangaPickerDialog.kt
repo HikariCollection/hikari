@@ -37,6 +37,9 @@ fun RandomMangaPickerDialog(
     showAllCategoriesFilter: Boolean,
     onToggleUnreadOnly: () -> Unit,
     onToggleStartedOnly: () -> Unit,
+    onToggleNotStartedOnly: () -> Unit,
+    onToggleDownloadedOnly: () -> Unit,
+    onToggleCompletedOnly: () -> Unit,
     onToggleAllCategories: () -> Unit,
     onReroll: () -> Unit,
     onOpenManga: (Manga) -> Unit,
@@ -66,6 +69,21 @@ fun RandomMangaPickerDialog(
                         selected = filter.startedOnly,
                         onClick = onToggleStartedOnly,
                         label = { Text(text = stringResource(MR.strings.label_started)) },
+                    )
+                    FilterChip(
+                        selected = filter.notStartedOnly,
+                        onClick = onToggleNotStartedOnly,
+                        label = { Text(text = stringResource(MR.strings.label_not_started)) },
+                    )
+                    FilterChip(
+                        selected = filter.downloadedOnly,
+                        onClick = onToggleDownloadedOnly,
+                        label = { Text(text = stringResource(MR.strings.label_downloaded)) },
+                    )
+                    FilterChip(
+                        selected = filter.completedOnly,
+                        onClick = onToggleCompletedOnly,
+                        label = { Text(text = stringResource(MR.strings.completed)) },
                     )
                     if (showAllCategoriesFilter) {
                         FilterChip(

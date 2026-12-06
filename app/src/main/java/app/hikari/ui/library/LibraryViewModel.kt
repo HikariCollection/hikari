@@ -128,6 +128,7 @@ class LibraryViewModel(
             prefs.filterStarted,
             prefs.filterBookmarked,
             prefs.filterCompleted,
+            prefs.filterNotes,
             *trackFilters.values.toTypedArray(),
         )
             .any { it != TriState.DISABLED }
@@ -228,6 +229,7 @@ class LibraryViewModel(
         val filterStarted = preferences.filterStarted
         val filterBookmarked = preferences.filterBookmarked
         val filterCompleted = preferences.filterCompleted
+        val filterNotes = preferences.filterNotes
 
         val isNotLoggedInAnyTrack = trackingFilter.isEmpty()
 
@@ -255,6 +257,10 @@ class LibraryViewModel(
             applyFilter(filterCompleted) { it.libraryManga.manga.status.toInt() == SManga.COMPLETED }
         }
 
+        val filterFnNotes: (LibraryItem) -> Boolean = {
+            applyFilter(filterNotes) { it.libraryManga.hasNotes }
+        }
+
         val filterFnTracking: (LibraryItem) -> Boolean = tracking@{ item ->
             if (isNotLoggedInAnyTrack || trackFiltersIsIgnored) return@tracking true
 
@@ -272,6 +278,7 @@ class LibraryViewModel(
                 filterFnStarted(it) &&
                 filterFnBookmarked(it) &&
                 filterFnCompleted(it) &&
+                filterFnNotes(it) &&
                 filterFnTracking(it)
         }
     }
@@ -384,6 +391,7 @@ class LibraryViewModel(
                 libraryPreferences.filterStarted.changes(),
                 libraryPreferences.filterBookmarked.changes(),
                 libraryPreferences.filterCompleted.changes(),
+                libraryPreferences.filterNotes.changes(),
             ),
         ) {
             ItemPreferences(
@@ -397,6 +405,7 @@ class LibraryViewModel(
                 filterStarted = it[7] as TriState,
                 filterBookmarked = it[8] as TriState,
                 filterCompleted = it[9] as TriState,
+                filterNotes = it[10] as TriState,
             )
         }
     }
@@ -810,6 +819,7 @@ class LibraryViewModel(
         val filterStarted: TriState,
         val filterBookmarked: TriState,
         val filterCompleted: TriState,
+        val filterNotes: TriState,
     )
 
     @Immutable

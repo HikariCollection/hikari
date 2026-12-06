@@ -254,7 +254,16 @@ data object LibraryTab : Tab {
                         viewModel.updateRandomMangaFilter { it.copy(unreadOnly = !it.unreadOnly) }
                     },
                     onToggleStartedOnly = {
-                        viewModel.updateRandomMangaFilter { it.copy(startedOnly = !it.startedOnly) }
+                        viewModel.updateRandomMangaFilter { it.toggleStartedOnly() }
+                    },
+                    onToggleNotStartedOnly = {
+                        viewModel.updateRandomMangaFilter { it.toggleNotStartedOnly() }
+                    },
+                    onToggleDownloadedOnly = {
+                        viewModel.updateRandomMangaFilter { it.copy(downloadedOnly = !it.downloadedOnly) }
+                    },
+                    onToggleCompletedOnly = {
+                        viewModel.updateRandomMangaFilter { it.copy(completedOnly = !it.completedOnly) }
                     },
                     onToggleAllCategories = {
                         viewModel.updateRandomMangaFilter { it.copy(allCategories = !it.allCategories) }

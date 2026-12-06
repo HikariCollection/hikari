@@ -114,6 +114,12 @@ private fun ColumnScope.FilterPage(
         state = filterCompleted,
         onClick = { viewModel.toggleFilter(LibraryPreferences::filterCompleted) },
     )
+    val filterNotes by viewModel.libraryPreferences.filterNotes.collectAsState()
+    TriStateItem(
+        label = stringResource(MR.strings.action_notes),
+        state = filterNotes,
+        onClick = { viewModel.toggleFilter(LibraryPreferences::filterNotes) },
+    )
 
     val trackers by viewModel.trackersFlow.collectAsState()
     when (trackers.size) {

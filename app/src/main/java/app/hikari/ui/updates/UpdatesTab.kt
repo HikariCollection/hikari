@@ -13,6 +13,7 @@ import app.hikari.R
 import app.hikari.core.common.i18n.stringResource
 import app.hikari.i18n.MR
 import app.hikari.presentation.core.i18n.stringResource
+import app.hikari.presentation.manga.components.ChapterBookmarkNoteDialog
 import app.hikari.presentation.updates.UpdateScreen
 import app.hikari.presentation.updates.UpdatesDeleteConfirmationDialog
 import app.hikari.presentation.updates.UpdatesFilterDialog
@@ -67,6 +68,7 @@ data object UpdatesTab : Tab {
             onUpdateLibrary = viewModel::updateLibrary,
             onDownloadChapter = viewModel::downloadChapters,
             onMultiBookmarkClicked = viewModel::bookmarkUpdates,
+            onEditBookmarkNote = viewModel::showEditBookmarkNoteDialog,
             onMultiMarkAsReadClicked = viewModel::markUpdatesRead,
             onMultiDeleteClicked = viewModel::showConfirmDeleteChapters,
             onUpdateSelected = viewModel::toggleSelection,
@@ -75,6 +77,7 @@ data object UpdatesTab : Tab {
                 context.startActivity(intent)
             },
             onFilterClicked = viewModel::showFilterDialog,
+            onSearchQueryChange = viewModel::updateSearchQuery,
             hasActiveFilters = state.hasActiveFilters,
         )
 
@@ -84,6 +87,15 @@ data object UpdatesTab : Tab {
                 UpdatesDeleteConfirmationDialog(
                     onDismissRequest = onDismissDialog,
                     onConfirm = { viewModel.deleteChapters(dialog.toDelete) },
+                )
+            }
+            is UpdatesViewModel.Dialog.EditBookmarkNote -> {
+                ChapterBookmarkNoteDialog(
+                    chapter = dialog.chapter,
+                    onDismissRequest = onDismissDialog,
+                    onSave = { note ->
+                        viewModel.updateChapterBookmarkNote(dialog.chapter.id, note)
+                    },
                 )
             }
             is UpdatesViewModel.Dialog.FilterSheet -> {

@@ -40,4 +40,26 @@ class ActivityStatsFormattingTest {
         formatActivityBucketDate(date, "MM/dd", Locale.US) shouldBe "04/13"
         formatActivityBucketDate(date, "dd.MM", Locale.GERMANY) shouldBe "13.04"
     }
+
+    @Test
+    fun `summarizeActivityPeriod totals duration, chapters, and averages over full window`() {
+        val empty = summarizeActivityPeriod(emptyList(), windowDays = 7)
+        empty shouldBe ActivityPeriodSummary(0L, 0, 0L)
+
+        val buckets = listOf(
+            DailyReadingBucket(date, durationMs = 70_000L, chaptersRead = 3),
+            DailyReadingBucket(date, durationMs = 0L, chaptersRead = 0),
+            DailyReadingBucket(date, durationMs = 140_000L, chaptersRead = 5),
+        )
+        summarizeActivityPeriod(buckets, windowDays = 7) shouldBe ActivityPeriodSummary(
+            totalDurationMs = 210_000L,
+            totalChaptersRead = 8,
+            dailyAverageDurationMs = 30_000L,
+        )
+        summarizeActivityPeriod(buckets, windowDays = 30) shouldBe ActivityPeriodSummary(
+            totalDurationMs = 210_000L,
+            totalChaptersRead = 8,
+            dailyAverageDurationMs = 7_000L,
+        )
+    }
 }

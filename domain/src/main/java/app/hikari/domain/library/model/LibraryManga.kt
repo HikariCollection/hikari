@@ -21,5 +21,8 @@ data class LibraryManga(
     val hasBookmarks
         get() = bookmarkCount > 0
 
+    val hasNotes
+        get() = manga.notes.isNotBlank()
+
     val hasStarted = readCount > 0
 }

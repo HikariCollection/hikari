@@ -946,6 +946,23 @@ class MangaViewModel(
     }
 
     /**
+     * Sets the chapter bookmark-note filter and requests a UI update.
+     */
+    fun setNotedFilter(state: TriState) {
+        val manga = successState?.manga ?: return
+
+        val flag = when (state) {
+            TriState.DISABLED -> Manga.SHOW_ALL
+            TriState.ENABLED_IS -> Manga.CHAPTER_SHOW_NOTED
+            TriState.ENABLED_NOT -> Manga.CHAPTER_SHOW_NOT_NOTED
+        }
+
+        appScope.launch {
+            setMangaChapterFlags.awaitSetNotedFilter(manga, flag)
+        }
+    }
+
+    /**
      * Sets the active display mode.
      * @param mode the mode to set.
      */

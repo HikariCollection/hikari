@@ -102,12 +102,40 @@ fun LazyItemScope.ActivityStatsSection(
                 return@Column
             }
 
+            val context = LocalContext.current
+            val none = stringResource(MR.strings.none)
+            val periodSummary = remember(buckets, selectedRange) {
+                summarizeActivityPeriod(buckets, selectedRange.days)
+            }
+            val periodDurationText = remember(periodSummary.totalDurationMs, locale, none) {
+                periodSummary.totalDurationMs
+                    .toDuration(DurationUnit.MILLISECONDS)
+                    .toDurationString(context, fallback = none)
+            }
+            val dailyAverageText = remember(periodSummary.dailyAverageDurationMs, locale, none) {
+                periodSummary.dailyAverageDurationMs
+                    .toDuration(DurationUnit.MILLISECONDS)
+                    .toDurationString(context, fallback = none)
+            }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                StatsItem(
+                    title = periodDurationText,
+                    subtitle = stringResource(MR.strings.label_read_duration),
+                )
+                StatsItem(
+                    title = periodSummary.totalChaptersRead.toString(),
+                    subtitle = stringResource(MR.strings.chapters),
+                )
+                StatsItem(
+                    title = dailyAverageText,
+                    subtitle = stringResource(MR.strings.label_daily_average),
+                )
+            }
+
             val maxDuration = remember(buckets) {
                 buckets.maxOfOrNull { it.durationMs } ?: 0L
             }
             val selectedBucket = buckets.getOrNull(selectedIndex)
-            val context = LocalContext.current
-            val none = stringResource(MR.strings.none)
 
             if (maxDuration == 0L) {
                 Text(

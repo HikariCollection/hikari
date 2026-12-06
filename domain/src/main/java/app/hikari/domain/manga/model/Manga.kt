@@ -56,6 +56,9 @@ data class Manga(
     val bookmarkedFilterRaw: Long
         get() = chapterFlags and CHAPTER_BOOKMARKED_MASK
 
+    val notedFilterRaw: Long
+        get() = chapterFlags and CHAPTER_NOTED_MASK
+
     val unreadFilter: TriState
         get() = when (unreadFilterRaw) {
             CHAPTER_SHOW_UNREAD -> TriState.ENABLED_IS
@@ -67,6 +70,13 @@ data class Manga(
         get() = when (bookmarkedFilterRaw) {
             CHAPTER_SHOW_BOOKMARKED -> TriState.ENABLED_IS
             CHAPTER_SHOW_NOT_BOOKMARKED -> TriState.ENABLED_NOT
+            else -> TriState.DISABLED
+        }
+
+    val notedFilter: TriState
+        get() = when (notedFilterRaw) {
+            CHAPTER_SHOW_NOTED -> TriState.ENABLED_IS
+            CHAPTER_SHOW_NOT_NOTED -> TriState.ENABLED_NOT
             else -> TriState.DISABLED
         }
 
@@ -93,6 +103,10 @@ data class Manga(
         const val CHAPTER_SHOW_BOOKMARKED = 0x00000020L
         const val CHAPTER_SHOW_NOT_BOOKMARKED = 0x00000040L
         const val CHAPTER_BOOKMARKED_MASK = 0x00000060L
+
+        const val CHAPTER_SHOW_NOTED = 0x00001000L
+        const val CHAPTER_SHOW_NOT_NOTED = 0x00002000L
+        const val CHAPTER_NOTED_MASK = 0x00003000L
 
         const val CHAPTER_SORTING_SOURCE = 0x00000000L
         const val CHAPTER_SORTING_NUMBER = 0x00000100L

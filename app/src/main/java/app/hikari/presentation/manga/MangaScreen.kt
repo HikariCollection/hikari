@@ -18,11 +18,13 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -33,6 +35,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +56,7 @@ import app.hikari.domain.manga.model.Manga
 import app.hikari.domain.source.model.StubSource
 import app.hikari.i18n.MR
 import app.hikari.icons.materialsymbols.MaterialSymbols
+import app.hikari.icons.materialsymbols.rounded.SkipNext
 import app.hikari.icons.materialsymbols.roundedfilled.PlayArrow
 import app.hikari.presentation.components.relativeDateText
 import app.hikari.presentation.core.components.TwoPanelBox
@@ -76,6 +80,9 @@ import app.hikari.source.local.isLocal
 import app.hikari.ui.manga.ChapterList
 import app.hikari.ui.manga.MangaViewModel
 import app.hikari.util.system.copyToClipboard
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @Composable
 fun MangaScreen(
@@ -270,6 +277,7 @@ private fun MangaScreenSmallImpl(
     onChapterSearchQueryChange: (String?) -> Unit = {},
 ) {
     val chapterListState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
 
     val (chapters, listItem, isAnySelected) = remember(state) {
         Triple(
@@ -437,7 +445,18 @@ private fun MangaScreenSmallImpl(
                             onClick = onFilterClicked,
                             searchQuery = state.chapterSearchQuery,
                             onSearchQueryChange = onChapterSearchQueryChange,
-                        )
+                        ) {
+                            ChapterScrollToTargetAction(
+                                enabled = !isAnySelected,
+                                listItems = listItem,
+                                manga = state.manga,
+                                searchQuery = state.chapterSearchQuery,
+                                listState = chapterListState,
+                                headerOffset = 4,
+                                topOffsetPx = with(LocalDensity.current) { topPadding.roundToPx() },
+                                scope = scope,
+                            )
+                        }
                     }
 
                     sharedChapterItems(
@@ -526,6 +545,7 @@ fun MangaScreenLargeImpl(
     var topBarHeight by remember { mutableIntStateOf(0) }
 
     val chapterListState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
 
     BackHandler(enabled = isAnySelected) {
         onAllChapterSelected(false)
@@ -672,7 +692,18 @@ fun MangaScreenLargeImpl(
                                     onClick = onFilterButtonClicked,
                                     searchQuery = state.chapterSearchQuery,
                                     onSearchQueryChange = onChapterSearchQueryChange,
-                                )
+                                ) {
+                                    ChapterScrollToTargetAction(
+                                        enabled = !isAnySelected,
+                                        listItems = listItem,
+                                        manga = state.manga,
+                                        searchQuery = state.chapterSearchQuery,
+                                        listState = chapterListState,
+                                        headerOffset = 1,
+                                        topOffsetPx = 0,
+                                        scope = scope,
+                                    )
+                                }
                             }
 
                             sharedChapterItems(
@@ -740,6 +771,50 @@ private fun SharedMangaBottomActionMenu(
             selected.fastAny { it.downloadState == Download.State.DOWNLOADED }
         },
     )
+}
+
+@Composable
+private fun ChapterScrollToTargetAction(
+    enabled: Boolean,
+    listItems: List<ChapterList>,
+    manga: Manga,
+    searchQuery: String?,
+    listState: LazyListState,
+    headerOffset: Int,
+    topOffsetPx: Int,
+    scope: CoroutineScope,
+) {
+    if (searchQuery != null) return
+    val targetIndex = remember(listItems, manga.chapterFlags) {
+        findChapterScrollTargetIndex(listItems, sortDescending = manga.sortDescending())
+    } ?: return
+
+    IconButton(
+        enabled = enabled,
+        onClick = {
+            scope.launch {
+                val targetListIndex = headerOffset + targetIndex
+                val current = listState.firstVisibleItemIndex
+                if (abs(targetListIndex - current) > 25) {
+                    val anchor = if (targetListIndex > current) {
+                        (targetListIndex - 15).coerceAtLeast(0)
+                    } else {
+                        targetListIndex + 15
+                    }
+                    listState.scrollToItem(anchor)
+                }
+                listState.animateScrollToItem(targetListIndex, scrollOffset = -topOffsetPx)
+                if (listState.layoutInfo.visibleItemsInfo.none { it.index == targetListIndex }) {
+                    listState.scrollToItem(targetListIndex, scrollOffset = -topOffsetPx)
+                }
+            }
+        },
+    ) {
+        Icon(
+            imageVector = MaterialSymbols.Rounded.SkipNext,
+            contentDescription = stringResource(MR.strings.action_scroll_to_chapter),
+        )
+    }
 }
 
 private fun LazyListScope.sharedChapterItems(

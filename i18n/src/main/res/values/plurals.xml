@@ -158,4 +158,9 @@
         <item quantity="one">%1$d title</item>
         <item quantity="other">%1$d titles</item>
     </plurals>
+
+    <plurals name="download_queue_cancel_all_confirmation">
+        <item quantity="one">Cancel %1$d queued download?</item>
+        <item quantity="other">Cancel all %1$d queued downloads?</item>
+    </plurals>
 </resources>
