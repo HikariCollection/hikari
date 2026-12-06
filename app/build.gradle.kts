@@ -34,8 +34,8 @@ android {
     defaultConfig {
         applicationId = "app.hikari"
 
-        versionCode = 5
-        versionName = "0.0.7"
+        versionCode = 6
+        versionName = "0.0.8-beta.1"
 
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
 

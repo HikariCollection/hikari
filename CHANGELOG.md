@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.8-beta.1] - 2026-12-06
+
 ### Added
 
 - Download Queue live search, failed download indicators and recovery actions (per-item **Retry**, plus **Retry failed** and **Clear failed** in the overflow menu), and a confirmation dialog before **Cancel all**.

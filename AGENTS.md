@@ -45,3 +45,9 @@ Defined in `settings.gradle.kts`, configured via `gradle/build-logic` (`hikari.p
 - **Rebrand & compatibility**: Package/namespace is `app.hikari`, database is `hikari.db`, ComicInfo custom tags use `hk:`, and backups use `.hkbackup` while preserving `.tachibk` restore compatibility.
 - **Themes**: Only Default (`HikariColorScheme`) and Dynamic (Monet) themes are supported; do not reintroduce upstream legacy themes.
 - **Extensions**: No built-in online sources; extensions load dynamically with `source-api` compatibility.
+
+## Release Cadence
+
+- **Beta releases**: Every **3 days** using `vX.Y.Z-beta.N` tags (published as GitHub Pre-releases so `/releases/latest` stays on stable).
+- **Stable releases**: Every **7 days** (weekly) using `vX.Y.Z` tags.
+- **Agent check-in rule**: When checking repo state or starting work, check the latest beta tag timestamp (`git tag --sort=-creatordate` / `git log -1 --format=%ci <tag>`). If at least **2 days** have passed since the latest beta release (and no newer stable release has superseded it), proactively ask the user whether they want to prepare a release update.
