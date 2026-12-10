@@ -1,6 +1,5 @@
 package app.hikari.ui.browse.extension
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,10 +39,6 @@ fun extensionsTab(
         ),
         content = { contentPadding, _ ->
             val state by extensionsViewModel.state.collectAsStateWithLifecycle()
-
-            BackHandler(enabled = state.searchQuery != null) {
-                extensionsViewModel.search(null)
-            }
 
             ExtensionScreen(
                 state = state,

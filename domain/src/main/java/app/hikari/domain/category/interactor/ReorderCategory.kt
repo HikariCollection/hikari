@@ -35,6 +35,20 @@ class ReorderCategory(
         }
     }
 
+    suspend fun awaitOrder(orderedIds: List<Long>) = mutex.withLock {
+        if (orderedIds.isEmpty()) {
+            return@withLock Result.Unchanged
+        }
+
+        try {
+            categoryRepository.updateAllOrders(orderedIds = orderedIds)
+            Result.Success
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e)
+            Result.InternalError(e)
+        }
+    }
+
     sealed interface Result {
         data object Success : Result
         data object Unchanged : Result

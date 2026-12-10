@@ -1080,6 +1080,24 @@
     <string name="download_queue_status_failed">Failed</string>
     <string name="action_retry_failed_downloads">Retry failed</string>
     <string name="action_clear_failed_downloads">Clear failed</string>
+    <string name="sort_title_desc">Title (Z-A)</string>
+    <string name="sort_date_added_newest">Date added (newest)</string>
+    <string name="sort_date_added_oldest">Date added (oldest)</string>
+    <string name="sort_titles_most">Most titles</string>
+    <string name="sort_titles_fewest">Fewest titles</string>
+    <string name="action_go_to_page">Go to page</string>
+    <string name="reader_go_to_page_label">Page number</string>
+    <string name="reader_go_to_page_range">1–%1$d</string>
+    <string name="reader_go_to_page_error">Enter a page between 1 and %1$d</string>
+    <string name="action_go">Go</string>
+    <string name="backup_preview_title">Backup contents</string>
+    <string name="backup_preview_validating">Reading backup contents…</string>
+    <string name="backup_preview_empty">No entries found in backup</string>
+    <string name="backup_preview_library_entries">Library titles</string>
+    <string name="backup_preview_non_library_entries">Non-library entries</string>
+    <string name="backup_preview_bookmarks">Bookmarks</string>
+    <string name="backup_preview_notes">Notes</string>
+    <string name="backup_preview_sources">Sources</string>
 
 
 </resources>

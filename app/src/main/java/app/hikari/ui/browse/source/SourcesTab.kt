@@ -20,18 +20,19 @@ import app.hikari.ui.browse.source.globalsearch.GlobalSearchScreen
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @Composable
-fun Screen.sourcesTab(): TabContent {
+fun Screen.sourcesTab(
+    viewModel: SourcesViewModel,
+): TabContent {
     val navigator = LocalNavigator.currentOrThrow
-    val viewModel = metroViewModel<SourcesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     return TabContent(
         titleRes = MR.strings.label_sources,
+        searchEnabled = true,
         actions = listOf(
             AppBar.Action(
                 title = stringResource(MR.strings.action_global_search),

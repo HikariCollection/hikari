@@ -1,6 +1,7 @@
 package app.hikari.domain.release.interactor
 
 import app.hikari.domain.release.model.Release
+import app.hikari.domain.release.model.ReleaseVersion
 import app.hikari.domain.release.service.ReleaseService
 import dev.zacsweers.metro.Inject
 
@@ -30,29 +31,15 @@ class GetApplicationRelease(
         versionName: String,
         versionTag: String,
     ): Boolean {
-        // Removes prefixes like "r" or "v"
-        val newVersion = versionTag.replace("[^\\d.]".toRegex(), "")
         return if (isNightly) {
             // Nightly builds: based on preview releases
             // tagged as something like "r1234"
-            newVersion.toInt() > commitCount
+            val newVersion = versionTag.replace("[^\\d.]".toRegex(), "")
+            (newVersion.toIntOrNull() ?: 0) > commitCount
         } else {
-            // Release builds: based on stable releases
-            // tagged as something like "v0.1.2"
-            val oldVersion = versionName.replace("[^\\d.]".toRegex(), "")
-
-            val newSemVer = newVersion.split(".").mapNotNull { it.toIntOrNull() }
-            val oldSemVer = oldVersion.split(".").mapNotNull { it.toInt() }
-            val segmentCount = maxOf(newSemVer.size, oldSemVer.size)
-
-            for (index in 0 until segmentCount) {
-                val newPart = newSemVer.getOrElse(index) { 0 }
-                val oldPart = oldSemVer.getOrElse(index) { 0 }
-                if (newPart > oldPart) return true
-                if (newPart < oldPart) return false
-            }
-
-            false
+            val remote = ReleaseVersion.parse(versionTag) ?: return false
+            val local = ReleaseVersion.parse(versionName) ?: return false
+            remote > local
         }
     }
 

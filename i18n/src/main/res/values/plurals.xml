@@ -163,4 +163,9 @@
         <item quantity="one">Cancel %1$d queued download?</item>
         <item quantity="other">Cancel all %1$d queued downloads?</item>
     </plurals>
+
+    <plurals name="delete_category_assigned_warning">
+        <item quantity="one">%1$d title is in this category. Deleting it will unassign it without removing it from your library.</item>
+        <item quantity="other">%1$d titles are in this category. Deleting it will unassign them without removing them from your library.</item>
+    </plurals>
 </resources>

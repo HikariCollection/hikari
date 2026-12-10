@@ -1,5 +1,6 @@
 package app.hikari.ui.browse
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.pager.rememberPagerState
@@ -16,7 +17,9 @@ import app.hikari.presentation.util.Tab
 import app.hikari.presentation.util.rememberAnimatedVectorPainter
 import app.hikari.ui.browse.extension.ExtensionsViewModel
 import app.hikari.ui.browse.extension.extensionsTab
+import app.hikari.ui.browse.migration.sources.MigrateSourceViewModel
 import app.hikari.ui.browse.migration.sources.migrateSourceTab
+import app.hikari.ui.browse.source.SourcesViewModel
 import app.hikari.ui.browse.source.globalsearch.GlobalSearchScreen
 import app.hikari.ui.browse.source.sourcesTab
 import app.hikari.ui.main.MainActivity
@@ -58,24 +61,42 @@ data object BrowseTab : Tab {
     override fun Content() {
         val context = LocalContext.current
 
-        // Hoisted for extensions tab's search bar
+        // Hoisted for each tab's search bar
+        val sourcesViewModel = metroViewModel<SourcesViewModel>()
         val extensionsViewModel = metroViewModel<ExtensionsViewModel>()
+        val migrateSourceViewModel = metroViewModel<MigrateSourceViewModel>()
+        val sourcesSearchQuery by sourcesViewModel.searchQuery.collectAsStateWithLifecycle()
         val extensionsSearchQuery by extensionsViewModel.searchQuery.collectAsStateWithLifecycle()
+        val migrateSearchQuery by migrateSourceViewModel.searchQuery.collectAsStateWithLifecycle()
 
         val tabs = listOf(
-            sourcesTab(),
+            sourcesTab(sourcesViewModel),
             extensionsTab(extensionsViewModel),
-            migrateSourceTab(),
+            migrateSourceTab(migrateSourceViewModel),
         )
 
         val state = rememberPagerState { tabs.size }
+        val currentSearchQuery = when (state.currentPage) {
+            0 -> sourcesSearchQuery
+            1 -> extensionsSearchQuery
+            else -> migrateSearchQuery
+        }
+        val onChangeSearchQuery: (String?) -> Unit = when (state.currentPage) {
+            0 -> sourcesViewModel::search
+            1 -> extensionsViewModel::search
+            else -> migrateSourceViewModel::search
+        }
+
+        BackHandler(enabled = currentSearchQuery != null) {
+            onChangeSearchQuery(null)
+        }
 
         TabbedScreen(
             titleRes = MR.strings.browse,
             tabs = tabs,
             state = state,
-            searchQuery = extensionsSearchQuery,
-            onChangeSearchQuery = extensionsViewModel::search,
+            searchQuery = currentSearchQuery,
+            onChangeSearchQuery = onChangeSearchQuery,
         )
         LaunchedEffect(Unit) {
             switchToExtensionTabChannel.receiveAsFlow()

@@ -62,6 +62,10 @@ fun SourcesScreen(
                 ),
             ),
         )
+        state.hasNoSearchResults -> EmptyScreen(
+            stringRes = MR.strings.no_results_found,
+            modifier = Modifier.padding(contentPadding),
+        )
         else -> {
             ScrollbarLazyColumn(
                 contentPadding = contentPadding + topSmallPaddingValues,

@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.0.8-beta.1] - 2026-12-06
-
 ### Added
+
+- **Backup contents** preview summary card on the Restore backup screen showing decoded entry, chapter, bookmark, note, category, hidden manga, source, settings, and extension store counts before restoring.
+- Live search in the Browse **Sources** and **Migrate** tabs matching source name, language, and ID.
+- Reader **Go to page** dialog triggered by tapping page numbers in the chapter navigator slider.
+- Category management title counts per category, non-empty category delete warnings, and persisted sorting (`Title (A-Z)`, `Title (Z-A)`, `Most titles`, `Fewest titles`).
+- Migration manga picker live search, selection-mode toolbar (`Search`, `Select all`, `Select inverse`), source title count badge, and sort options (`Title (A-Z)`, `Title (Z-A)`, `Date added (newest)`, `Date added (oldest)`).
 
 - Download Queue live search, failed download indicators and recovery actions (per-item **Retry**, plus **Retry failed** and **Clear failed** in the overflow menu), and a confirmation dialog before **Cancel all**.
 - Live search (`SearchToolbar`) and single-selection chapter bookmark note editing on the Updates screen.

@@ -86,6 +86,7 @@ import app.hikari.presentation.reader.DisplayRefreshHost
 import app.hikari.presentation.reader.OrientationSelectDialog
 import app.hikari.presentation.reader.ReaderChapterListDialog
 import app.hikari.presentation.reader.ReaderContentOverlay
+import app.hikari.presentation.reader.ReaderGoToPageDialog
 import app.hikari.presentation.reader.ReaderNavigationOverlay
 import app.hikari.presentation.reader.ReaderNavigationOverlayState
 import app.hikari.presentation.reader.ReaderPageActionsDialog
@@ -384,6 +385,18 @@ class ReaderActivity : BaseActivity() {
                         }
                     }
                 }
+                ReaderViewModel.Dialog.GoToPage -> {
+                    ReaderGoToPageDialog(
+                        currentPage = state.currentPage,
+                        totalPages = state.totalPages,
+                        onDismissRequest = onDismissRequest,
+                        onConfirm = { pageIndex ->
+                            moveToPageIndex(pageIndex)
+                            viewModel.closeDialog()
+                            setMenuVisibility(false)
+                        },
+                    )
+                }
                 null -> {}
             }
         }
@@ -665,6 +678,7 @@ class ReaderActivity : BaseActivity() {
             onPageIndexChangeFinished = {
                 isScrollingThroughPages = false
             },
+            onClickPageNumber = viewModel::openGoToPageDialog,
 
             readingMode = ReadingMode.fromPreference(
                 viewModel.getMangaReadingMode(resolveDefault = false),

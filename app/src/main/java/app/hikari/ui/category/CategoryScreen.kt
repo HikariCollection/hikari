@@ -41,6 +41,7 @@ class CategoryScreen : Screen() {
             onClickRename = { viewModel.showDialog(CategoryDialog.Rename(it)) },
             onClickDelete = { viewModel.showDialog(CategoryDialog.Delete(it)) },
             onChangeOrder = viewModel::changeOrder,
+            onSortCategories = viewModel::sortCategories,
             navigateUp = navigator::pop,
         )
 
@@ -66,6 +67,7 @@ class CategoryScreen : Screen() {
                     onDismissRequest = viewModel::dismissDialog,
                     onDelete = { viewModel.deleteCategory(dialog.category.id) },
                     category = dialog.category.name,
+                    mangaCount = successState.mangaCounts[dialog.category.id] ?: 0,
                 )
             }
         }

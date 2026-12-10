@@ -44,8 +44,6 @@ import app.hikari.presentation.util.rememberIs24HourSystem
 import app.hikari.ui.more.NewUpdateScreen
 import app.hikari.util.lang.toDateTimestampString
 import app.hikari.util.system.copyToClipboard
-import app.hikari.util.system.isFossBuildType
-import app.hikari.util.system.isNightlyBuildType
 import app.hikari.util.system.toast
 import app.hikari.util.system.updaterEnabled
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -217,36 +215,12 @@ object AboutScreen : Screen() {
     }
 
     fun getVersionName(withBuildDate: Boolean): String {
-        return when {
-            BuildConfig.DEBUG -> {
-                "Debug ${BuildConfig.COMMIT_SHA}".let {
-                    if (withBuildDate) {
-                        "$it (${getFormattedBuildTime()})"
-                    } else {
-                        it
-                    }
-                }
-            }
-            isNightlyBuildType -> {
-                "Nightly r${BuildConfig.COMMIT_COUNT}".let {
-                    if (withBuildDate) {
-                        "$it (${BuildConfig.COMMIT_SHA}, ${getFormattedBuildTime()})"
-                    } else {
-                        "$it (${BuildConfig.COMMIT_SHA})"
-                    }
-                }
-            }
-            else -> {
-                val channel = if (isFossBuildType) "FOSS" else "Stable"
-                "$channel v${BuildConfig.VERSION_NAME}".let {
-                    if (withBuildDate) {
-                        "$it (${getFormattedBuildTime()})"
-                    } else {
-                        it
-                    }
-                }
-            }
-        }
+        return formatVersionName(
+            isDebug = BuildConfig.DEBUG,
+            versionName = BuildConfig.VERSION_NAME,
+            commitSha = BuildConfig.COMMIT_SHA,
+            formattedBuildTime = if (withBuildDate) getFormattedBuildTime() else null,
+        )
     }
 
     internal fun getFormattedBuildTime(): String {
@@ -265,6 +239,23 @@ object AboutScreen : Screen() {
                 )
         } catch (_: Exception) {
             BuildConfig.BUILD_TIME
+        }
+    }
+}
+
+internal fun formatVersionName(
+    isDebug: Boolean,
+    versionName: String,
+    commitSha: String,
+    formattedBuildTime: String?,
+): String {
+    return if (isDebug) {
+        "Debug $commitSha".let {
+            if (formattedBuildTime != null) "$it ($formattedBuildTime)" else it
+        }
+    } else {
+        "Stable v$versionName".let {
+            if (formattedBuildTime != null) "$it ($formattedBuildTime)" else it
         }
     }
 }

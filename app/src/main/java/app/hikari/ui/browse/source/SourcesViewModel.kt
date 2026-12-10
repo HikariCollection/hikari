@@ -1,5 +1,6 @@
 package app.hikari.ui.browse.source
 
+import android.app.Application
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,6 +11,7 @@ import app.hikari.domain.source.interactor.ToggleSourcePin
 import app.hikari.domain.source.model.Pin
 import app.hikari.domain.source.model.Source
 import app.hikari.presentation.browse.SourceUiModel
+import app.hikari.util.system.LocaleHelper
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -23,19 +25,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import logcat.LogPriority
 import java.util.TreeMap
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class SourcesViewModel(
+    private val context: Application,
     private val getEnabledSources: GetEnabledSources,
     private val toggleSource: ToggleSource,
     private val toggleSourcePin: ToggleSourcePin,
@@ -46,21 +50,40 @@ class SourcesViewModel(
 
     private val dialog = MutableStateFlow<Dialog?>(null)
 
+    val searchQuery: StateFlow<String?>
+        field = MutableStateFlow(null)
+
     private val enabledSources = getEnabledSources.subscribe()
         .catch {
             logcat(LogPriority.ERROR, it)
             _events.send(Event.FailedFetchingSources)
         }
-        .map(::toSourceUiModels)
 
     val state: StateFlow<State> = combine(
         enabledSources,
+        searchQuery.debounce { if (it.isNullOrEmpty()) Duration.ZERO else 0.25.seconds },
         dialog,
-    ) { items, dialog ->
-        State(dialog = dialog, isLoading = false, items = items)
+    ) { sources, query, dialog ->
+        val filtered = if (query.isNullOrBlank()) {
+            sources
+        } else {
+            sources.filter { source ->
+                source.matchesSourceSearch(query) { lang -> LocaleHelper.getSourceDisplayName(lang, context) }
+            }
+        }
+        State(
+            dialog = dialog,
+            isLoading = false,
+            items = toSourceUiModels(filtered),
+            totalCount = sources.size,
+        )
     }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
+
+    fun search(query: String?) {
+        searchQuery.value = query
+    }
 
     private fun toSourceUiModels(sources: List<Source>): List<SourceUiModel> {
         val map = TreeMap<String, MutableList<Source>> { d1, d2 ->
@@ -120,8 +143,10 @@ class SourcesViewModel(
         val dialog: Dialog? = null,
         val isLoading: Boolean = true,
         val items: List<SourceUiModel> = listOf(),
+        val totalCount: Int = 0,
     ) {
-        val isEmpty = items.isEmpty()
+        val isEmpty = totalCount == 0
+        val hasNoSearchResults = totalCount > 0 && items.isEmpty()
     }
 
     companion object {

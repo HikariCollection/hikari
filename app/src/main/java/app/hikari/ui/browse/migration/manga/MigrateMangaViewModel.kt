@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -54,6 +53,8 @@ class MigrateMangaViewModel(
     private val source = viewModelScope.async { sourceManager.getOrStub(sourceId) }
 
     private val selection = MutableStateFlow(emptySet<Long>())
+    private val searchQuery = MutableStateFlow<String?>(null)
+    private val sort = MutableStateFlow(MigrateMangaSort.TITLE_ASC)
 
     private val favorites = getFavorites.subscribe(sourceId)
         .catch {
@@ -61,15 +62,23 @@ class MigrateMangaViewModel(
             _events.send(MigrationMangaEvent.FailedFetchingFavorites)
             emit(listOf())
         }
-        .map { manga ->
-            manga.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-        }
 
     val state: StateFlow<State> = combine(
         favorites,
         selection,
-    ) { titleList, selection ->
-        State(source = source.await(), selection = selection, titleList = titleList)
+        searchQuery,
+        sort,
+    ) { allFavorites, currentSelection, query, currentSort ->
+        val filteredTitles = allFavorites.filterAndSortForMigration(query, currentSort)
+        val validSelection = pruneMigrationSelection(allFavorites, currentSelection)
+        State(
+            source = source.await(),
+            selection = validSelection,
+            totalCount = allFavorites.size,
+            searchQuery = query,
+            sort = currentSort,
+            titleList = filteredTitles,
+        )
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -82,14 +91,35 @@ class MigrateMangaViewModel(
         }
     }
 
+    fun selectAll() {
+        val visibleTitles = state.value.titles
+        selection.update { selectAllVisibleMigrationManga(visibleTitles, it) }
+    }
+
+    fun invertSelection() {
+        val visibleTitles = state.value.titles
+        selection.update { invertVisibleMigrationSelection(visibleTitles, it) }
+    }
+
     fun clearSelection() {
         selection.update { emptySet() }
+    }
+
+    fun updateSearchQuery(query: String?) {
+        searchQuery.update { query }
+    }
+
+    fun setSort(newSort: MigrateMangaSort) {
+        sort.update { newSort }
     }
 
     @Immutable
     data class State(
         val source: Source? = null,
         val selection: Set<Long> = emptySet(),
+        val totalCount: Int = 0,
+        val searchQuery: String? = null,
+        val sort: MigrateMangaSort = MigrateMangaSort.TITLE_ASC,
         private val titleList: List<Manga>? = null,
     ) {
 
@@ -100,7 +130,10 @@ class MigrateMangaViewModel(
             get() = source == null || titleList == null
 
         val isEmpty: Boolean
-            get() = titles.isEmpty()
+            get() = totalCount == 0
+
+        val hasNoSearchResults: Boolean
+            get() = totalCount > 0 && titles.isEmpty()
 
         val selectionMode = selection.isNotEmpty()
     }

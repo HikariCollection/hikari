@@ -69,6 +69,7 @@ fun ReaderAppBars(
     totalPages: Int,
     onPageIndexChange: (Int) -> Unit,
     onPageIndexChangeFinished: () -> Unit,
+    onClickPageNumber: () -> Unit,
 
     readingMode: ReadingMode,
     onClickReadingMode: () -> Unit,
@@ -137,6 +138,7 @@ fun ReaderAppBars(
                                     totalPages = totalPages,
                                     onPageIndexChange = onPageIndexChange,
                                     onPageIndexChangeFinished = onPageIndexChangeFinished,
+                                    onClickPageNumber = onClickPageNumber.takeIf { totalPages > 1 },
                                 )
                             }
                         }
@@ -165,6 +167,7 @@ fun ReaderAppBars(
                         totalPages = totalPages,
                         onPageIndexChange = onPageIndexChange,
                         onPageIndexChangeFinished = onPageIndexChangeFinished,
+                        onClickPageNumber = onClickPageNumber.takeIf { totalPages > 1 },
                     )
                 }
                 ReaderBottomBar(

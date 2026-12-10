@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -94,6 +96,38 @@ class RestoreBackupScreen(
                 if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
                     item {
                         WarningBanner(MR.strings.restore_miui_warning)
+                    }
+                }
+
+                val summary = state.summary
+                if (state.isValidating || summary != null) {
+                    item {
+                        SectionCard(titleRes = MR.strings.backup_preview_title) {
+                            when {
+                                state.isValidating -> {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = MaterialTheme.padding.small),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            strokeWidth = 2.dp,
+                                        )
+                                        Text(
+                                            text = stringResource(MR.strings.backup_preview_validating),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                summary != null -> {
+                                    BackupPreviewCard(summary = summary)
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -225,6 +259,56 @@ class RestoreBackupScreen(
             }
         }
     }
+
+    @Composable
+    private fun BackupPreviewCard(summary: BackupFileValidator.BackupSummary) {
+        val rows = listOf(
+            MR.strings.backup_preview_library_entries to summary.libraryEntries,
+            MR.strings.backup_preview_non_library_entries to summary.nonLibraryEntries,
+            MR.strings.chapters to summary.chapters,
+            MR.strings.backup_preview_bookmarks to summary.bookmarkedChapters,
+            MR.strings.backup_preview_notes to summary.notesCount,
+            MR.strings.categories to summary.categories,
+            MR.strings.pref_hidden_manga to summary.hiddenManga,
+            MR.strings.backup_preview_sources to summary.sources,
+            MR.strings.app_settings to summary.appSettings,
+            MR.strings.source_settings to summary.sourceSettings,
+            MR.strings.extensionStores to summary.extensionStores,
+        ).filter { (_, count) -> count > 0 }
+
+        if (rows.isEmpty()) {
+            Text(
+                text = stringResource(MR.strings.backup_preview_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return
+        }
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        ) {
+            rows.forEach { (labelRes, count) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = count.toString(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @AssistedInject
@@ -270,29 +354,28 @@ class RestoreBackupViewModel(
         val results = try {
             backupFileValidator.validate(uri)
         } catch (e: Exception) {
-            setError(
-                error = InvalidRestore(uri, e.message.toString()),
-                canRestore = false,
-            )
+            state.update {
+                it.copy(
+                    error = InvalidRestore(uri, e.message.toString()),
+                    canRestore = false,
+                    isValidating = false,
+                    summary = null,
+                )
+            }
             return
         }
 
-        if (results.missingSources.isNotEmpty() || results.missingTrackers.isNotEmpty()) {
-            setError(
-                error = MissingRestoreComponents(uri, results.missingSources, results.missingTrackers),
-                canRestore = true,
-            )
-            return
+        val error = if (results.missingSources.isNotEmpty() || results.missingTrackers.isNotEmpty()) {
+            MissingRestoreComponents(uri, results.missingSources, results.missingTrackers)
+        } else {
+            null
         }
-
-        setError(error = null, canRestore = true)
-    }
-
-    private fun setError(error: Any?, canRestore: Boolean) {
         state.update {
             it.copy(
                 error = error,
-                canRestore = canRestore,
+                canRestore = true,
+                isValidating = false,
+                summary = results.summary,
             )
         }
     }
@@ -301,6 +384,8 @@ class RestoreBackupViewModel(
     data class State(
         val error: Any? = null,
         val canRestore: Boolean = false,
+        val isValidating: Boolean = true,
+        val summary: BackupFileValidator.BackupSummary? = null,
         val options: RestoreOptions = RestoreOptions(),
     )
 }

@@ -58,6 +58,10 @@ fun MigrateSourceScreen(
             stringRes = MR.strings.information_empty_library,
             modifier = Modifier.padding(contentPadding),
         )
+        state.hasNoSearchResults -> EmptyScreen(
+            stringRes = MR.strings.no_results_found,
+            modifier = Modifier.padding(contentPadding),
+        )
         else ->
             MigrateSourceList(
                 list = state.items,

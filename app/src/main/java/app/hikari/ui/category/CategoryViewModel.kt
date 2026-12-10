@@ -10,6 +10,7 @@ import app.hikari.domain.category.interactor.GetCategories
 import app.hikari.domain.category.interactor.RenameCategory
 import app.hikari.domain.category.interactor.ReorderCategory
 import app.hikari.domain.category.model.Category
+import app.hikari.domain.manga.interactor.GetLibraryManga
 import app.hikari.i18n.MR
 import app.hikari.i18n.StringResource
 import dev.zacsweers.metro.AppScope
@@ -37,6 +38,7 @@ import kotlin.time.Duration.Companion.seconds
 class CategoryViewModel(
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val getCategories: GetCategories,
+    private val getLibraryManga: GetLibraryManga,
     private val createCategoryWithName: CreateCategoryWithName,
     private val deleteCategory: DeleteCategory,
     private val reorderCategory: ReorderCategory,
@@ -50,10 +52,12 @@ class CategoryViewModel(
 
     val state: StateFlow<CategoryScreenState> = combine(
         getCategories.subscribe(),
+        getLibraryManga.subscribe(),
         dialog,
-    ) { categories, dialog ->
+    ) { categories, libraryManga, dialog ->
         CategoryScreenState.Success(
             categories = categories.filterNot(Category::isSystemCategory),
+            mangaCounts = countLibraryMangaByCategory(libraryManga),
             dialog = dialog,
         )
     }
@@ -81,6 +85,21 @@ class CategoryViewModel(
     fun changeOrder(category: Category, newIndex: Int) {
         viewModelScope.launch {
             when (reorderCategory.await(category, newIndex)) {
+                is ReorderCategory.Result.InternalError -> _events.send(CategoryEvent.InternalError)
+                else -> {}
+            }
+        }
+    }
+
+    fun sortCategories(option: CategorySortOption) {
+        val currentState = state.value as? CategoryScreenState.Success ?: return
+        val orderedIds = sortCategories(
+            categories = currentState.categories,
+            mangaCounts = currentState.mangaCounts,
+            option = option,
+        ).map { it.id }
+        viewModelScope.launch {
+            when (reorderCategory.awaitOrder(orderedIds)) {
                 is ReorderCategory.Result.InternalError -> _events.send(CategoryEvent.InternalError)
                 else -> {}
             }
@@ -124,6 +143,7 @@ sealed interface CategoryScreenState {
     @Immutable
     data class Success(
         val categories: List<Category>,
+        val mangaCounts: Map<Long, Int> = emptyMap(),
         val dialog: CategoryDialog? = null,
     ) : CategoryScreenState {
 

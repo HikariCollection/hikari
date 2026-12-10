@@ -43,6 +43,7 @@ import app.hikari.ui.more.OnboardingScreen
 import app.hikari.util.system.powerManager
 import app.hikari.util.system.setDefaultSettings
 import app.hikari.util.system.toast
+import app.hikari.util.system.updaterEnabled
 import app.hikari.util.system.workManager
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -66,6 +67,7 @@ object SettingsAdvancedScreen : SearchableSettings {
         val navigator = LocalNavigator.currentOrThrow
 
         val graph = remember { context.appGraph }
+        val basePreferences = remember { graph.basePreferences }
         val networkPreferences = remember { graph.networkPreferences }
         val libraryPreferences = remember { graph.libraryPreferences }
         val crashLogUtil = remember { graph.crashLogUtil }

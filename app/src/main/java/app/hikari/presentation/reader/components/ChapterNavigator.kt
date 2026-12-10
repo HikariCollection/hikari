@@ -1,6 +1,7 @@
 package app.hikari.presentation.reader.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -74,6 +76,7 @@ fun ChapterNavigator(
     onPageIndexChange: (Int) -> Unit,
     onPageIndexChangeFinished: () -> Unit,
     modifier: Modifier = Modifier,
+    onClickPageNumber: (() -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
 
@@ -126,6 +129,7 @@ fun ChapterNavigator(
             totalPages = totalPages,
             onPageChange = onPageChange,
             onPageChangeFinished = onPageIndexChangeFinished,
+            onClickPageNumber = onClickPageNumber,
             interactionSource = interactionSource,
             mainAxisPadding = mainAxisPadding,
             backgroundColor = backgroundColor,
@@ -143,6 +147,7 @@ fun ChapterNavigator(
             totalPages = totalPages,
             onPageChange = onPageChange,
             onPageChangeFinished = onPageIndexChangeFinished,
+            onClickPageNumber = onClickPageNumber,
             interactionSource = interactionSource,
             mainAxisPadding = mainAxisPadding,
             backgroundColor = backgroundColor,
@@ -169,6 +174,7 @@ fun HorizontalChapterNavigator(
     backgroundColor: Color,
     buttonColor: IconButtonColors,
     modifier: Modifier = Modifier,
+    onClickPageNumber: (() -> Unit)? = null,
 ) {
     val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -203,7 +209,11 @@ fun HorizontalChapterNavigator(
                             .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(contentAlignment = Alignment.CenterEnd) {
+                        val pageLabelModifier = pageNumberClickableModifier(onClickPageNumber)
+                        Box(
+                            modifier = pageLabelModifier,
+                            contentAlignment = Alignment.CenterEnd,
+                        ) {
                             Text(text = currentPage.toString())
                             // Taking up full length so the slider doesn't shift when 'currentPage' length changes
                             Text(text = totalPages.toString(), color = Color.Transparent)
@@ -219,7 +229,10 @@ fun HorizontalChapterNavigator(
                             interactionSource = interactionSource,
                         )
 
-                        Text(text = totalPages.toString())
+                        Text(
+                            text = totalPages.toString(),
+                            modifier = pageLabelModifier,
+                        )
                     }
                 }
             } else {
@@ -258,6 +271,7 @@ fun VerticalChapterNavigator(
     backgroundColor: Color,
     buttonColor: IconButtonColors,
     modifier: Modifier = Modifier,
+    onClickPageNumber: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
@@ -286,7 +300,11 @@ fun VerticalChapterNavigator(
                     .padding(vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(text = currentPage.toString())
+                val pageLabelModifier = pageNumberClickableModifier(onClickPageNumber)
+                Text(
+                    text = currentPage.toString(),
+                    modifier = pageLabelModifier,
+                )
 
                 VerticalSlider(
                     state = state,
@@ -298,7 +316,10 @@ fun VerticalChapterNavigator(
                     interactionSource = interactionSource,
                 )
 
-                Text(text = totalPages.toString())
+                Text(
+                    text = totalPages.toString(),
+                    modifier = pageLabelModifier,
+                )
             }
         } else {
             Spacer(Modifier.weight(1f))
@@ -316,6 +337,19 @@ fun VerticalChapterNavigator(
             )
         }
     }
+}
+
+@Composable
+private fun pageNumberClickableModifier(onClickPageNumber: (() -> Unit)?): Modifier {
+    if (onClickPageNumber == null) return Modifier
+    return Modifier
+        .clip(RoundedCornerShape(8.dp))
+        .clickable(
+            role = Role.Button,
+            onClickLabel = stringResource(MR.strings.action_go_to_page),
+            onClick = onClickPageNumber,
+        )
+        .padding(horizontal = 4.dp, vertical = 2.dp)
 }
 
 @Preview

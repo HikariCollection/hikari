@@ -1043,6 +1043,11 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = Dialog.Settings) }
     }
 
+    fun openGoToPageDialog() {
+        if (state.value.totalPages <= 1) return
+        mutableState.update { it.copy(dialog = Dialog.GoToPage) }
+    }
+
     internal fun openChapterListDialog() {
         val manga = manga ?: return
         if (state.value.currentChapter == null || state.value.isLoadingAdjacentChapter) return
@@ -1276,6 +1281,7 @@ class ReaderViewModel(
         data class PageActions(val page: ReaderPage) : Dialog
         data class EditBookmarkNote(val chapter: Chapter) : Dialog
         data object SeriesNotes : Dialog
+        data object GoToPage : Dialog
     }
 
     sealed interface Event {

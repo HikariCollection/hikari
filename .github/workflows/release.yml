@@ -80,6 +80,5 @@ jobs:
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }}
           name: Hikari ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }}
-          prerelease: ${{ contains(github.ref_name, '-') || contains(inputs.tag_name, '-') }}
           body_path: RELEASE_NOTES.md
           files: app/build/outputs/apk/release/*.apk

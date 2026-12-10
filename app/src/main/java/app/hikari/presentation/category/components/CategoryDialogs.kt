@@ -1,6 +1,7 @@
 package app.hikari.presentation.category.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +32,7 @@ import app.hikari.domain.category.model.Category
 import app.hikari.i18n.MR
 import app.hikari.presentation.category.visualName
 import app.hikari.presentation.core.components.material.padding
+import app.hikari.presentation.core.i18n.pluralStringResource
 import app.hikari.presentation.core.i18n.stringResource
 
 @Composable
@@ -160,6 +162,7 @@ fun CategoryDeleteDialog(
     onDismissRequest: () -> Unit,
     onDelete: () -> Unit,
     category: String,
+    mangaCount: Int = 0,
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -168,7 +171,14 @@ fun CategoryDeleteDialog(
                 onDelete()
                 onDismissRequest()
             }) {
-                Text(text = stringResource(MR.strings.action_ok))
+                Text(
+                    text = stringResource(MR.strings.action_ok),
+                    color = if (mangaCount > 0) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                )
             }
         },
         dismissButton = {
@@ -180,7 +190,20 @@ fun CategoryDeleteDialog(
             Text(text = stringResource(MR.strings.delete_category))
         },
         text = {
-            Text(text = stringResource(MR.strings.delete_category_confirmation, category))
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+                Text(text = stringResource(MR.strings.delete_category_confirmation, category))
+                if (mangaCount > 0) {
+                    Text(
+                        text = pluralStringResource(
+                            MR.plurals.delete_category_assigned_warning,
+                            mangaCount,
+                            mangaCount,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
         },
     )
 }

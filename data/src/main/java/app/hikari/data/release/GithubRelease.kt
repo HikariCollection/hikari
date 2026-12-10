@@ -11,11 +11,15 @@ data class GithubRelease(
     @SerialName("tag_name")
     val version: String,
     @SerialName("body")
-    val info: String,
+    val info: String? = null,
     @SerialName("html_url")
     val releaseLink: String,
     @SerialName("assets")
     val assets: List<GitHubAsset>,
+    @SerialName("draft")
+    val isDraft: Boolean = false,
+    @SerialName("prerelease")
+    val isPrerelease: Boolean = false,
 )
 
 /**

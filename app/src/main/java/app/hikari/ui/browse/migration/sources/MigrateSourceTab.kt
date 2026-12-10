@@ -16,17 +16,18 @@ import app.hikari.ui.browse.migration.manga.MigrateMangaScreen
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @Composable
-fun Screen.migrateSourceTab(): TabContent {
+fun Screen.migrateSourceTab(
+    viewModel: MigrateSourceViewModel,
+): TabContent {
     val uriHandler = LocalUriHandler.current
     val navigator = LocalNavigator.currentOrThrow
-    val viewModel = metroViewModel<MigrateSourceViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     return TabContent(
         titleRes = MR.strings.label_migration,
+        searchEnabled = true,
         actions = listOf(
             AppBar.Action(
                 title = stringResource(MR.strings.migration_help_guide),
