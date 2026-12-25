@@ -22,6 +22,9 @@ class BackupFileValidatorSummaryTest {
         hasBookmarkNote("""{"other":"value"}""".encodeToByteArray()) shouldBe false
         hasBookmarkNote("""{"bookmark_note":"   "}""".encodeToByteArray()) shouldBe false
         hasBookmarkNote("""{"bookmark_note":""}""".encodeToByteArray()) shouldBe false
+        hasBookmarkNote("""{"bookmark_note":{}}""".encodeToByteArray()) shouldBe false
+        hasBookmarkNote("""{"bookmark_note":[]}""".encodeToByteArray()) shouldBe false
+        hasBookmarkNote("not-json".encodeToByteArray()) shouldBe false
     }
 
     @Test

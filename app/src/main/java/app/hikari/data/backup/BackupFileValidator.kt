@@ -10,8 +10,8 @@ import app.hikari.data.track.TrackerManager
 import app.hikari.domain.source.service.SourceManager
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.protobuf.ProtoNumber
 
 @Inject
@@ -145,7 +145,7 @@ private const val BOOKMARK_NOTE_KEY = "bookmark_note"
 
 internal fun hasBookmarkNote(memoBytes: ByteArray): Boolean {
     if (memoBytes.isEmpty() || memoBytes.contentEquals(JsonObjectEmptyBytes)) return false
-    val note = memoBytes.toJsonObject()[BOOKMARK_NOTE_KEY]?.jsonPrimitive?.contentOrNull
+    val note = (memoBytes.toJsonObject()[BOOKMARK_NOTE_KEY] as? JsonPrimitive)?.contentOrNull
     return !note.isNullOrBlank()
 }
 
